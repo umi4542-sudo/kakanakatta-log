@@ -25,6 +25,7 @@ function doGet() {
   getSheet_(); // 初回アクセス時にシートとヘッダー行を用意
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('書かなかったことログ')
+    .setFaviconUrl('https://umi4542-sudo.github.io/kakanakatta-log/favicon-32.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 
