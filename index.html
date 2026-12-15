@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>書かなかったことログ</title>
+<meta name="description" content="言わなかった言葉を、深海の水槽に沈めておく場所。記録はあなたの端末の中だけに残ります。">
+<meta name="theme-color" content="#02050b">
+<meta property="og:title" content="書かなかったことログ（深海アクアリウム）">
+<meta property="og:description" content="言わなかった言葉を、深海の水槽に沈めておく場所。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2302050b'/%3E%3Cpath d='M48 32c-4-8-14-10-22-5l-9-6v22l9-6c8 5 18 3 22-5z' fill='%237cc8ff' opacity='.85'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #02050b;
+    --ink: #dfe8f3;
+    --ink-dim: rgba(223, 232, 243, .6);
+    --ink-faint: rgba(223, 232, 243, .32);
+    --line: rgba(170, 200, 230, .14);
+    --accent: #9fd4ff;
+    --ease: cubic-bezier(.22, .61, .36, 1);
+    --pad-x: clamp(16px, 4vw, 40px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    animation: fadeIn 1.6s var(--ease) both;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, textarea:focus-visible { outline: 1px solid rgba(159, 212, 255, .6); outline-offset: 2px; }
+
+  .app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  body.viewing .app { height: 100vh; height: 100dvh; }
+
+  /* ---------- Header ---------- */
+  .header {
+    display: flex; align-items: center; gap: 14px;
+    padding: calc(16px + env(safe-area-inset-top)) var(--pad-x) 12px;
+    position: relative; z-index: 10;
+    transition: background .9s var(--ease);
+  }
+  body.viewing .header {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, rgba(1, 4, 10, .6), rgba(1, 4, 10, 0));
+  }
+  .title { flex: 1; min-width: 0; transition: opacity .9s; }
+  body.viewing .title { opacity: .55; }
+  .title h1 { font-weight: 500; font-size: clamp(16px, 2.3vw, 21px); letter-spacing: .2em; white-space: nowrap; }
+  .title p { font-size: 11px; color: var(--ink-faint); letter-spacing: .32em; margin-top: 5px; }
+  .mode-btn {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 8px 14px; font-size: 12px; letter-spacing: .12em; color: var(--ink-dim);
+    transition: color .5s, border-color .5s, background .5s;
+  }
+  .mode-btn:hover { color: var(--ink); }
+  .mode-btn .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .45; transition: opacity .5s, box-shadow .5s; }
+  .mode-btn[aria-pressed="true"] { color: var(--ink); border-color: rgba(159, 212, 255, .4); background: rgba(159, 212, 255, .08); }
+  .mode-btn[aria-pressed="true"] .dot { opacity: 1; box-shadow: 0 0 8px var(--accent); }
+  .mode-btn .short { display: none; }
+  .count {
+    flex-shrink: 0; min-width: 4.6em; text-align: right;
+    font-size: 13px; letter-spacing: .1em; color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .count b { color: var(--ink); font-weight: 500; font-size: 19px; transition: color .8s; }
+  .count.full b { color: #ffd9a0; }
+
+  /* ---------- Input panel ---------- */
+  .panel-wrap {
+    display: grid; grid-template-rows: 1fr;
+    transition: grid-template-rows .9s var(--ease), opacity .7s var(--ease);
+  }
+  body.viewing .panel-wrap { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+  .panel-inner { overflow: hidden; min-height: 0; }
+  .panel { max-width: 760px; margin: 0 auto; padding: 4px var(--pad-x) 20px; }
+  .lead { font-size: 13px; color: var(--ink-dim); letter-spacing: .14em; line-height: 1.9; margin-bottom: 12px; }
+  .field { position: relative; }
+  textarea {
+    display: block; width: 100%; height: 96px; resize: none;
+    background: rgba(255, 255, 255, .025);
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px 26px;
+    color: var(--ink); font: inherit; font-size: 16px; line-height: 1.8; letter-spacing: .06em;
+    outline: none; transition: border-color .5s, background .5s;
+  }
+  textarea:focus { border-color: rgba(159, 212, 255, .35); background: rgba(255, 255, 255, .04); }
+  textarea::placeholder { color: var(--ink-faint); }
+  .chars { position: absolute; right: 14px; bottom: 8px; font-size: 11px; color: var(--ink-faint); letter-spacing: .08em; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .chars.near { color: #ffd9a0; }
+
+  .tags-label { font-size: 11.5px; color: var(--ink-faint); letter-spacing: .3em; margin: 16px 0 9px; }
+  .tags { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tag {
+    display: flex; flex-direction: column; gap: 5px; text-align: left;
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px;
+    transition: border-color .5s, background .5s, transform .5s var(--ease);
+  }
+  .tag:hover { border-color: rgba(200, 220, 240, .28); }
+  .tag .t { display: flex; align-items: center; gap: 8px; font-size: 13.5px; letter-spacing: .08em; }
+  .tag .s { font-size: 10.5px; color: var(--ink-faint); letter-spacing: .06em; padding-left: 16px; }
+  .tag .sw { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--c); box-shadow: 0 0 10px var(--c); opacity: .7; transition: opacity .5s; }
+  .tag[aria-checked="true"] { border-color: var(--c); background: var(--cs); }
+  .tag[aria-checked="true"] .sw { opacity: 1; }
+
+  .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+  .local-note {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(170, 200, 230, .07);
+    font-size: 11px; color: var(--ink-faint); letter-spacing: .1em; line-height: 1.8;
+  }
+  .local-note[hidden] { display: none; }
+  .local-note .links { display: flex; gap: 4px; }
+  .local-note button { padding: 4px 8px; color: var(--ink-dim); letter-spacing: .14em; border-bottom: 1px solid transparent; transition: color .4s, border-color .4s; }
+  .local-note button:hover { color: var(--ink); border-color: var(--line); }
+  .hint { font-size: 11.5px; color: var(--ink-faint); letter-spacing: .12em; min-height: 1em; transition: opacity .5s; }
+  .sink {
+    flex-shrink: 0; padding: 11px 32px 11px 38px; border-radius: 999px;
+    border: 1px solid rgba(159, 212, 255, .35);
+    background: linear-gradient(180deg, rgba(159, 212, 255, .14), rgba(159, 212, 255, .03));
+    font-size: 14px; letter-spacing: .5em;
+    box-shadow: 0 0 24px rgba(120, 190, 255, .08);
+    transition: opacity .5s, box-shadow .5s, border-color .5s;
+  }
+  .sink:not(:disabled):hover { box-shadow: 0 0 30px rgba(120, 190, 255, .22); border-color: rgba(159, 212, 255, .6); }
+  .sink:disabled { opacity: .3; cursor: default; }
+
+  /* ---------- Aquarium ---------- */
+  .aquarium {
+    position: relative; flex: 1 1 auto; min-height: 320px;
+    margin: 0 clamp(10px, 2vw, 24px) calc(clamp(10px, 2vw, 24px) + env(safe-area-inset-bottom));
+    border-radius: 22px; overflow: hidden;
+    border: 1px solid rgba(140, 180, 220, .09);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+    transition: margin .9s var(--ease), border-radius .9s var(--ease), border-color .9s;
+    background: #030a17;
+  }
+  body.viewing .aquarium { margin: 0; border-radius: 0; border-color: transparent; }
+  .aquarium canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  .aq-msg {
+    position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+    color: var(--ink-faint); font-size: 13px; letter-spacing: .34em; text-align: center; line-height: 2.2;
+    transition: opacity 1.4s var(--ease);
+  }
+  .aq-msg.hidden { opacity: 0; }
+
+  /* ---------- Sinking text ---------- */
+  .sink-layer { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+  .sink-text {
+    position: absolute; white-space: pre-wrap; word-break: break-word;
+    font-size: 16px; line-height: 1.8; letter-spacing: .06em; color: var(--ink);
+  }
+  .sink-text span { display: inline-block; will-change: transform, filter, opacity; text-shadow: 0 0 12px rgba(159, 212, 255, .35); }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(40px + env(safe-area-inset-bottom)); z-index: 45;
+    transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
+    padding: 11px 22px; border-radius: 999px; max-width: calc(100vw - 32px);
+    background: rgba(160, 190, 230, .08); border: 1px solid rgba(255, 255, 255, .1);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    font-size: 13px; letter-spacing: .16em; color: var(--ink-dim); text-align: center;
+    transition: opacity 1.2s var(--ease), transform 1.2s var(--ease);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Modal ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
+    background: rgba(2, 6, 14, .4);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), visibility .6s;
+  }
+  .modal.open { opacity: 1; visibility: visible; }
+  .card {
+    position: relative; width: min(440px, 100%);
+    padding: 26px 26px 22px; border-radius: 22px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .03));
+    border: 1px solid rgba(255, 255, 255, .16);
+    backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 60px var(--glow, rgba(120, 190, 255, .1));
+    transform: translateY(16px) scale(.98); transition: transform .7s var(--ease);
+  }
+  .modal.open .card { transform: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14);
+    font-size: 12px; letter-spacing: .12em; color: var(--ink-dim);
+  }
+  .chip .sw { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+  .chip .k { color: var(--ink-faint); font-size: 10.5px; }
+  .card .body {
+    margin: 18px 0 14px; max-height: 46vh; overflow: auto;
+    font-size: 17px; line-height: 2; letter-spacing: .07em; white-space: pre-wrap; word-break: break-word;
+  }
+  .card time { display: block; font-size: 11.5px; color: var(--ink-faint); letter-spacing: .16em; }
+  .card .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+  .release {
+    padding: 10px 20px; border-radius: 999px; border: 1px solid rgba(159, 212, 255, .32);
+    background: rgba(159, 212, 255, .06); font-size: 13px; letter-spacing: .16em;
+    transition: background .5s, border-color .5s;
+  }
+  .release:hover { background: rgba(159, 212, 255, .14); border-color: rgba(159, 212, 255, .55); }
+  .close { padding: 10px 8px; font-size: 12.5px; letter-spacing: .2em; color: var(--ink-faint); transition: color .4s; }
+  .close:hover { color: var(--ink); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 640px) {
+    .header { gap: 10px; }
+    .title p { display: none; }
+    .mode-btn { padding: 7px 11px; }
+    .mode-btn .long { display: none; }
+    .mode-btn .short { display: inline; }
+    .count b { font-size: 17px; }
+    .lead { font-size: 12.5px; }
+    textarea { height: 84px; font-size: 16px; }
+    .tags { grid-template-columns: repeat(2, 1fr); }
+    .sink { padding: 11px 24px 11px 30px; }
+    .aquarium { min-height: 300px; border-radius: 16px; }
+    .card { padding: 22px 20px 18px; }
+    .card .body { font-size: 16px; }
+    .release { padding: 10px 16px; font-size: 12.5px; letter-spacing: .1em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="title">
+      <h1>書かなかったことログ</h1>
+      <p>深海アクアリウム</p>
+    </div>
+    <button class="mode-btn" id="modeBtn" type="button" aria-pressed="false">
+      <span class="dot"></span><span class="long">水槽鑑賞モード</span><span class="short">鑑賞</span>
+    </button>
+    <div class="count" id="count" aria-live="polite"><b id="countNum">0</b> / 20</div>
+  </header>
+
+  <div class="panel-wrap" id="panelWrap">
+    <div class="panel-inner">
+      <section class="panel" aria-label="言葉を沈める">
+        <p class="lead">言わなかった言葉、送らなかった一文を、ここへ静かに沈めてください。</p>
+        <div class="field">
+          <textarea id="text" maxlength="140" placeholder="飲み込んだ一言を…" aria-label="書かなかった言葉"></textarea>
+          <span class="chars" id="chars">0 / 140</span>
+        </div>
+        <p class="tags-label">書かなかった理由</p>
+        <div class="tags" id="tags" role="radiogroup" aria-label="書かなかった理由"></div>
+        <div class="actions">
+          <span class="hint" id="hint"></span>
+          <button class="sink" id="sinkBtn" type="button" disabled>沈める</button>
+        </div>
+        <div class="local-note" id="localNote" hidden>
+          <span>記録はこの端末のブラウザの中だけに保存されます。</span>
+          <span class="links">
+            <button type="button" id="exportBtn">書き出す</button>
+            <button type="button" id="importBtn">読み込む</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <main class="aquarium" id="aquarium">
+    <canvas id="tank" aria-label="水槽。泳いでいる魚をタップすると、沈めた言葉を読めます。"></canvas>
+    <div class="aq-msg" id="aqMsg">水を満たしています…</div>
+  </main>
+</div>
+
+<div class="sink-layer" id="sinkLayer"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="mBody">
+    <span class="chip"><span class="sw" id="mSw"></span><span id="mTag"></span><span class="k" id="mKind"></span></span>
+    <p class="body" id="mBody"></p>
+    <time id="mTime"></time>
+    <div class="row">
+      <button class="close" id="mClose" type="button">閉じる</button>
+      <button class="release" id="mRelease" type="button">この記憶を海へ還す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =================================================================
+   * 設定
+   * ================================================================= */
+  var MAX = 20;
+  var TAGS = {
+    '角が立つから':   { kind: 'minnow',   name: '透き通る青い小魚',     color: '#7cc8ff', rgb: '124,200,255', size: 0.72, speed: 1.15 },
+    'まだ早いから':   { kind: 'goldfish', name: '琥珀色の金魚',         color: '#f5b14a', rgb: '245,177,74',  size: 1.0,  speed: 0.7  },
+    '自分だけのもの': { kind: 'neon',     name: 'エメラルドのネオン魚', color: '#3ef0a8', rgb: '62,240,168',  size: 0.84, speed: 1.25 },
+    '疲れていたから': { kind: 'jelly',    name: '薄紫の深海クラゲ',     color: '#c7a8ff', rgb: '199,168,255', size: 1.0,  speed: 0.22 }
+  };
+  var TAG_NAMES = Object.keys(TAGS);
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* =================================================================
+   * 保存先
+   *   - GAS上：google.script.run でスプレッドシートへ
+   *   - それ以外（GitHub Pages など）：この端末のブラウザ（localStorage）へ
+   * ================================================================= */
+  var hasGAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+  function gas(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      runner[fn].apply(runner, args);
+    });
+  }
+
+  function createLocalApi() {
+    var KEY = 'kakanakatta-log';
+    var memory = null; // localStorage が使えない環境用
+    function load() {
+      if (memory) return memory;
+      try {
+        var raw = localStorage.getItem(KEY) || localStorage.getItem('kakanakatta-log-preview') || '[]';
+        var v = JSON.parse(raw);
+        return Array.isArray(v) ? v : [];
+      } catch (e) { return memory = []; }
+    }
+    var rows = load();
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify(rows)); }
+      catch (e) { memory = rows; }
+    }
+    function wait(v) { return new Promise(function (r) { setTimeout(function () { r(v); }, 60); }); }
+    function actives() { return rows.filter(function (r) { return r.status === 'active'; }).sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0; }); }
+    function strip(r) { return { id: r.id, createdAt: r.createdAt, text: r.text, tag: r.tag }; }
+    function enforceCap() {
+      var a = actives(), released = [];
+      while (a.length > MAX) { var o = a.shift(); o.status = 'released'; released.push(o.id); }
+      return released;
+    }
+    return {
+      list: function () { return wait(actives().map(strip)); },
+      add: function (text, tag) {
+        var e = { id: 'l-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), createdAt: new Date().toISOString(), text: text, tag: tag, status: 'active' };
+        rows.push(e);
+        var released = enforceCap();
+        save();
+        return wait({ entry: strip(e), released: released });
+      },
+      release: function (id) {
+        var r = rows.find(function (x) { return x.id === id; });
+        if (r) r.status = 'released';
+        save();
+        return wait({ ok: !!r });
+      },
+      exportAll: function () {
+        return { app: 'kakanakatta-log', version: 1, exportedAt: new Date().toISOString(), rows: rows.slice() };
+      },
+      importAll: function (data) {
+        var list = data && Array.isArray(data.rows) ? data.rows : (Array.isArray(data) ? data : null);
+        if (!list) throw new Error('形式が正しくありません');
+        var known = {}, added = 0;
+        rows.forEach(function (r) { known[r.id] = true; });
+        list.forEach(function (r) {
+          if (!r || typeof r.id !== 'string' || known[r.id]) return;
+          if (typeof r.text !== 'string' || !TAGS[r.tag] || isNaN(Date.parse(r.createdAt))) return;
+          rows.push({
+            id: r.id,
+            createdAt: new Date(r.createdAt).toISOString(),
+            text: Array.from(r.text).slice(0, 140).join(''),
+            tag: r.tag,
+            status: r.status === 'released' ? 'released' : 'active'
+          });
+          known[r.id] = true;
+          added++;
+        });
+        enforceCap();
+        save();
+        return added;
+      }
+    };
+  }
+
+  var api = hasGAS ? {
+    list: function () { return gas('getActiveLogs'); },
+    add: function (text, tag) { return gas('addLog', text, tag); },
+    release: function (id) { return gas('releaseLog', id); }
+  } : createLocalApi();
+
+  /* =================================================================
+   * ユーティリティ
+   * ================================================================= */
+  function $(id) { return document.getElementById(id); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日　' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  /* =================================================================
+   * 水槽（Canvas）
+   * ================================================================= */
+  var aq = $('aquarium');
+  var cv = $('tank');
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1, U = 20;
+  var bgGrad = null, vignette = null, surfaceGlow = null;
+  var creatures = [];
+  var bubbles = [];
+  var snow = [];
+  var ripples = [];
+  var vents = [];
+  var kelps = [];
+  var rays = [];
+
+  function swimTop() { return U * 2.4; }
+  function swimBottom() { return Math.max(swimTop() + 10, H - U * 3.2); }
+
+  function buildScene() {
+    rays = [];
+    for (var i = 0; i < 5; i++) {
+      rays.push({ x: rand(0.08, 0.92), w: rand(0.05, 0.12), a: rand(0.025, 0.055), speed: rand(0.12, 0.28), phase: rand(0, 6.28), skew: rand(-0.12, 0.12) });
+    }
+    vents = [rand(0.12, 0.35), rand(0.55, 0.88)];
+    kelps = [];
+    var n = Math.max(3, Math.round(W / 160));
+    for (var k = 0; k < n; k++) {
+      kelps.push({ x: rand(0.03, 0.97), h: rand(0.12, 0.3), w: rand(2, 4.5), phase: rand(0, 6.28), sp: rand(0.4, 0.8) });
+    }
+    snow = [];
+    var sn = Math.round(clamp(W * H / 16000, 20, 70));
+    for (var s = 0; s < sn; s++) {
+      snow.push({ x: rand(0, W), y: rand(0, H), r: rand(0.4, 1.4), vy: rand(0.05, 0.18), ph: rand(0, 6.28), a: rand(0.08, 0.3) });
+    }
+  }
+
+  function seabedY(x, time) {
+    return H - U * 1.3 - Math.sin(x * 0.006 + 1.3) * U * 0.55 - Math.sin(x * 0.017 + 0.4) * U * 0.25;
+  }
+
+  function resize() {
+    var r = aq.getBoundingClientRect();
+    var nw = Math.max(1, r.width), nh = Math.max(1, r.height);
+    if (W && H) {
+      var sx = nw / W, sy = nh / H;
+      creatures.forEach(function (c) { c.x *= sx; c.y *= sy; c.ty *= sy; });
+      bubbles.forEach(function (b) { b.x *= sx; b.y *= sy; });
+      ripples.forEach(function (rp) { rp.x *= sx; rp.y *= sy; });
+    }
+    var first = !W;
+    W = nw; H = nh;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    U = clamp(Math.min(W, H) * 0.05, 13, 30);
+
+    bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#0b2244');
+    bgGrad.addColorStop(0.3, '#071631');
+    bgGrad.addColorStop(0.65, '#030b1a');
+    bgGrad.addColorStop(1, '#010308');
+
+    surfaceGlow = ctx.createLinearGradient(0, 0, 0, U * 4);
+    surfaceGlow.addColorStop(0, 'rgba(130,185,255,0.13)');
+    surfaceGlow.addColorStop(1, 'rgba(130,185,255,0)');
+
+    vignette = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.25, W / 2, H * 0.5, Math.max(W, H) * 0.78);
+    vignette.addColorStop(0, 'rgba(0,0,0,0)');
+    vignette.addColorStop(1, 'rgba(0,0,0,0.6)');
+
+    if (first) buildScene();
+    else {
+      snow.forEach(function (s) { s.x = rand(0, W); s.y = rand(0, H); });
+    }
+  }
+
+  /* ---------- 生き物 ---------- */
+  function Creature(entry, opts) {
+    opts = opts || {};
+    this.entry = entry;
+    this.id = entry.id;
+    this.t = TAGS[entry.tag] || TAGS[TAG_NAMES[0]];
+    this.kind = this.t.kind;
+    this.created = Date.parse(entry.createdAt) || Date.now();
+    this.scale = this.t.size * rand(0.88, 1.12);
+    this.dir = Math.random() < 0.5 ? -1 : 1;
+    this.face = this.dir;
+    this.speed = this.t.speed * rand(0.8, 1.2);
+    this.phase = rand(0, Math.PI * 2);
+    this.freq = rand(0.5, 0.95);
+    this.amp = rand(0.35, 0.8);
+    this.x = opts.x != null ? opts.x : rand(W * 0.12, W * 0.88);
+    this.y = opts.y != null ? opts.y : rand(swimTop(), swimBottom());
+    this.ty = opts.ty != null ? opts.ty : this.y;
+    this.born = opts.born != null ? opts.born : 0;
+    this.bornSpeed = opts.bornSpeed || 0.006;
+    this.fromSurface = !!opts.fromSurface;
+    this.alpha = 1;
+    this.leaving = false;
+    this.leaveBoost = 1;
+    this.dead = false;
+    this.selected = false;
+    this.pendingRelease = false;
+    this.wag = rand(0, 10);
+    this.turnCooldown = rand(120, 400);
+  }
+
+  Creature.prototype.len = function () { return U * 2 * this.scale; };
+
+  Creature.prototype.leave = function () {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.selected = false;
+    this.leaveDir = this.x < W / 2 ? -1 : 1;
+    this.dir = this.leaveDir;
+  };
+
+  Creature.prototype.update = function (dt) {
+    this.born = Math.min(1, this.born + this.bornSpeed * dt);
+    var L = this.len();
+    var sp = this.speed * U * 0.032;
+    if (this.selected) sp *= 0.2;
+
+    if (this.leaving) {
+      this.leaveBoost = Math.min(4.5, this.leaveBoost + 0.025 * dt);
+      sp = Math.max(sp, U * 0.03) * this.leaveBoost;
+      if (this.kind === 'jelly') sp *= 0.75;
+    } else if (this.born >= 0) {
+      var margin = L * 1.1;
+      if (this.x < margin && this.dir < 0) this.dir = 1;
+      else if (this.x > W - margin && this.dir > 0) this.dir = -1;
+      else if (this.turnCooldown <= 0 && Math.random() < 0.0012 * dt) { this.dir *= -1; this.turnCooldown = rand(240, 600); }
+      this.turnCooldown -= dt;
+      if (this.born >= 1 && Math.random() < 0.0025 * dt) this.ty = rand(swimTop(), swimBottom());
+      this.ty = clamp(this.ty, swimTop(), swimBottom());
+    }
+
+    if (this.born >= 0) {
+      var turnSlow = 0.35 + 0.65 * Math.abs(this.face);
+      this.x += this.dir * sp * dt * turnSlow;
+      this.face += (this.dir - this.face) * Math.min(1, 0.045 * dt);
+      var follow = this.fromSurface && this.born < 1 ? 0.025 : 0.004;
+      this.y += (this.ty - this.y) * Math.min(1, follow * dt);
+      this.wag += dt * (0.1 + (this.leaving ? 0.12 : 0) + (this.selected ? -0.05 : 0));
+    }
+
+    if (this.leaving) {
+      var off = this.leaveDir < 0 ? -this.x : this.x - W; // 画面外にどれだけ出たか
+      this.alpha = clamp(1 - (off + L) / (L * 3.2), 0, 1);
+      if (off > L * 3) this.dead = true;
+    }
+  };
+
+  Creature.prototype.pos = function (time) {
+    var bob = this.kind === 'jelly'
+      ? Math.sin(time * this.freq * 0.55 + this.phase) * this.amp * U * 1.6
+      : Math.sin(time * this.freq + this.phase) * this.amp * U;
+    return { x: this.x, y: this.y + bob };
+  };
+
+  Creature.prototype.draw = function (time) {
+    if (this.born < 0) return;
+    var p = this.pos(time);
+    var L = this.len();
+    var b = easeOut(this.born);
+    var s = 0.35 + 0.65 * b;
+    var a = this.alpha * b;
+    if (a <= 0.01) return;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (this.selected) {
+      var pulse = 0.6 + 0.4 * Math.sin(time * 2.2);
+      var g = ctx.createRadialGradient(0, 0, 0, 0, 0, L * 1.5);
+      g.addColorStop(0, 'rgba(' + this.t.rgb + ',' + (0.22 * pulse) + ')');
+      g.addColorStop(1, 'rgba(' + this.t.rgb + ',0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, L * 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.globalAlpha = a;
+
+    if (this.kind === 'jelly') {
+      ctx.rotate(Math.sin(time * 0.5 + this.phase) * 0.12 + (this.leaving ? this.leaveDir * 0.25 : 0));
+      ctx.scale(s, s);
+      drawJelly(L, time, this);
+    } else {
+      var tilt = clamp((this.ty - this.y) / (U * 18), -0.28, 0.28) * (this.face >= 0 ? 1 : -1);
+      ctx.rotate(tilt);
+      ctx.scale(this.face * s, s);
+      if (this.kind === 'minnow') drawMinnow(L, this.wag);
+      else if (this.kind === 'goldfish') drawGoldfish(L, this.wag);
+      else drawNeon(L, this.wag);
+    }
+    ctx.restore();
+  };
+
+  /* ---------- 描画：青い小魚 ---------- */
+  function drawMinnow(L, wag) {
+    var h = L * 0.2;
+    var tw = Math.sin(wag) * L * 0.09;
+    ctx.shadowColor = 'rgba(124,200,255,0.85)';
+    ctx.shadowBlur = L * 0.45;
+    var g = ctx.createLinearGradient(0, -h, 0, h);
+    g.addColorStop(0, 'rgba(210,240,255,0.7)');
+    g.addColorStop(0.5, 'rgba(124,200,255,0.42)');
+    g.addColorStop(1, 'rgba(60,140,220,0.22)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.5, 0);
+    ctx.bezierCurveTo(L * 0.38, -h * 1.1, -L * 0.12, -h, -L * 0.34, tw * 0.3);
+    ctx.bezierCurveTo(-L * 0.12, h, L * 0.38, h * 1.1, L * 0.5, 0);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(150,215,255,0.32)';
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.3, tw * 0.3);
+    ctx.quadraticCurveTo(-L * 0.45, tw * 0.6 - h * 0.2, -L * 0.62, tw - h * 1.15);
+    ctx.quadraticCurveTo(-L * 0.52, tw, -L * 0.62, tw + h * 1.15);
+    ctx.quadraticCurveTo(-L * 0.45, tw * 0.6 + h * 0.2, -L * 0.3, tw * 0.3);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // 透けて見える背骨
+    ctx.strokeStyle = 'rgba(225,245,255,0.35)';
+    ctx.lineWidth = Math.max(0.6, L * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(L * 0.36, 0);
+    ctx.quadraticCurveTo(0, -h * 0.1, -L * 0.3, tw * 0.3);
+    ctx.stroke();
+    for (var i = 1; i < 6; i++) {
+      var x = L * 0.3 - i * L * 0.1;
+      ctx.beginPath(); ctx.moveTo(x, -h * 0.05); ctx.lineTo(x - L * 0.03, -h * 0.55); ctx.moveTo(x, h * 0.05); ctx.lineTo(x - L * 0.03, h * 0.5); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(235,250,255,0.95)';
+    ctx.beginPath(); ctx.arc(L * 0.33, -h * 0.2, Math.max(1, L * 0.035), 0, Math.PI * 2); ctx.fill();
+  }
+
+  /* ---------- 描画：琥珀色の金魚 ---------- */
+  function drawGoldfish(L, wag) {
+    var h = L * 0.3;
+    var w1 = Math.sin(wag) * L * 0.08;
+    var w2 = Math.sin(wag - 0.9) * L * 0.15;
+    var w3 = Math.sin(wag - 1.6) * L * 0.2;
+    // ゆらめく尾びれ（2層）
+    var layers = [[w3, 1.25, 'rgba(255,175,80,0.16)'], [w2, 1.0, 'rgba(255,195,110,0.32)']];
+    for (var i = 0; i < layers.length; i++) {
+      var w = layers[i][0], k = layers[i][1];
+      ctx.fillStyle = layers[i][2];
+      ctx.beginPath();
+      ctx.moveTo(-L * 0.26, 0);
+      ctx.bezierCurveTo(-L * 0.5, -h * 0.4 + w1, -L * 0.72 * k, -h * 1.7 * k + w, -L * 0.95 * k, -h * 1.25 * k + w);
+      ctx.bezierCurveTo(-L * 0.8 * k, -h * 0.45 + w, -L * 0.72 * k, w * 0.9, -L * 0.64 * k, w * 0.85);
+      ctx.bezierCurveTo(-L * 0.72 * k, w, -L * 0.8 * k, h * 0.45 + w, -L * 0.95 * k, h * 1.25 * k + w);
+      ctx.bezierCurveTo(-L * 0.72 * k, h * 1.7 * k + w, -L * 0.5, h * 0.4 + w1, -L * 0.26, 0);
+      ctx.fill();
+    }
+    // 背びれ
+    ctx.fillStyle = 'rgba(255,200,125,0.4)';
+    ctx.beginPath();
+    ctx.moveTo(L * 0.14, -h * 0.85);
+    ctx.quadraticCurveTo(-L * 0.02, -h * 1.75 + w1 * 0.4, -L * 0.22, -h * 0.7);
+    ctx.closePath(); ctx.fill();
+    // 胴体
+    ctx.shadowColor = 'rgba(245,170,70,0.7)';
+    ctx.shadowBlur = L * 0.4;
+    var g = ctx.createRadialGradient(L * 0.12, -h * 0.35, L * 0.02, 0, 0, L * 0.55);
+    g.addColorStop(0, 'rgba(255,232,180,0.95)');
+    g.addColorStop(0.45, 'rgba(245,165,60,0.9)');
+    g.addColorStop(1, 'rgba(190,90,25,0.75)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.48, 0);
+    ctx.bezierCurveTo(L * 0.44, -h * 1.15, -L * 0.18, -h * 1.12, -L * 0.3, 0);
+    ctx.bezierCurveTo(-L * 0.18, h * 1.05, L * 0.44, h * 1.1, L * 0.48, 0);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // 胸びれ
+    ctx.fillStyle = 'rgba(255,210,140,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(L * 0.16, h * 0.4);
+    ctx.quadraticCurveTo(L * 0.02, h * 1.1 + w1 * 0.5, -L * 0.04, h * 0.55);
+    ctx.closePath(); ctx.fill();
+    // 鱗のきらめき
+    ctx.strokeStyle = 'rgba(255,240,210,0.22)';
+    ctx.lineWidth = Math.max(0.5, L * 0.01);
+    for (var r = 0; r < 3; r++) {
+      ctx.beginPath(); ctx.arc(L * 0.12 - r * L * 0.12, -h * 0.1, h * 0.35, -1.1, 1.1); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(40,20,10,0.85)';
+    ctx.beginPath(); ctx.arc(L * 0.32, -h * 0.25, Math.max(1, L * 0.04), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath(); ctx.arc(L * 0.335, -h * 0.29, Math.max(0.5, L * 0.013), 0, Math.PI * 2); ctx.fill();
+  }
+
+  /* ---------- 描画：エメラルドのネオン魚 ---------- */
+  function drawNeon(L, wag) {
+    var h = L * 0.16;
+    var tw = Math.sin(wag * 1.3) * L * 0.08;
+    var g = ctx.createLinearGradient(0, -h, 0, h);
+    g.addColorStop(0, 'rgba(40,90,85,0.6)');
+    g.addColorStop(0.5, 'rgba(25,60,60,0.45)');
+    g.addColorStop(1, 'rgba(160,220,210,0.2)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.5, 0);
+    ctx.bezierCurveTo(L * 0.4, -h * 1.1, -L * 0.15, -h, -L * 0.34, tw * 0.3);
+    ctx.bezierCurveTo(-L * 0.15, h, L * 0.4, h * 1.1, L * 0.5, 0);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(120,230,200,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.3, tw * 0.3);
+    ctx.lineTo(-L * 0.56, tw - h * 1.1);
+    ctx.quadraticCurveTo(-L * 0.48, tw, -L * 0.56, tw + h * 1.1);
+    ctx.closePath(); ctx.fill();
+    // 発光するネオンライン
+    ctx.shadowColor = 'rgba(62,240,168,1)';
+    ctx.shadowBlur = L * 0.55;
+    ctx.strokeStyle = 'rgba(90,255,190,0.95)';
+    ctx.lineWidth = Math.max(1.2, h * 0.38);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(L * 0.36, -h * 0.18);
+    ctx.quadraticCurveTo(L * 0.05, -h * 0.32, -L * 0.24, tw * 0.25 - h * 0.05);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(220,255,240,0.7)';
+    ctx.lineWidth = Math.max(0.5, h * 0.1);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(220,255,240,0.95)';
+    ctx.beginPath(); ctx.arc(L * 0.36, -h * 0.05, Math.max(1, L * 0.032), 0, Math.PI * 2); ctx.fill();
+  }
+
+  /* ---------- 描画：薄紫の深海クラゲ ---------- */
+  function drawJelly(L, time, c) {
+    var pulse = Math.sin(time * c.freq * 2.2 + c.phase);
+    var bw = L * 0.42 * (1 + 0.08 * pulse);
+    var bh = L * 0.36 * (1 - 0.1 * pulse);
+    var i, j, x0, len, y, x;
+    // 触手
+    ctx.strokeStyle = 'rgba(215,195,255,0.3)';
+    ctx.lineWidth = Math.max(0.6, L * 0.008);
+    for (i = 0; i < 7; i++) {
+      x0 = -bw * 0.85 + i * (bw * 1.7 / 6);
+      len = L * (1.0 + 0.35 * ((i * 7) % 3) / 2);
+      ctx.beginPath(); ctx.moveTo(x0, 0);
+      for (j = 1; j <= 12; j++) {
+        y = (j / 12) * len;
+        x = x0 + Math.sin(time * 1.4 + c.phase + i * 0.8 + j * 0.5) * L * 0.05 * (j / 12) * 2;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // 口腕
+    ctx.strokeStyle = 'rgba(225,205,255,0.2)';
+    ctx.lineWidth = Math.max(1.5, L * 0.05);
+    ctx.lineCap = 'round';
+    for (i = -1; i <= 1; i += 2) {
+      ctx.beginPath(); ctx.moveTo(i * bw * 0.2, 0);
+      for (j = 1; j <= 8; j++) {
+        y = (j / 8) * L * 0.65;
+        x = i * bw * 0.2 + Math.sin(time * 1.1 + c.phase + j * 0.7 + i) * L * 0.06;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // 傘
+    ctx.shadowColor = 'rgba(199,168,255,0.9)';
+    ctx.shadowBlur = L * 0.6;
+    var g = ctx.createRadialGradient(0, -bh * 0.55, L * 0.02, 0, -bh * 0.3, bw * 1.2);
+    g.addColorStop(0, 'rgba(245,232,255,0.6)');
+    g.addColorStop(0.5, 'rgba(199,168,255,0.3)');
+    g.addColorStop(1, 'rgba(150,115,235,0.1)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-bw, 0);
+    ctx.bezierCurveTo(-bw, -bh * 1.38, bw, -bh * 1.38, bw, 0);
+    var scallops = 6;
+    for (i = 0; i < scallops; i++) {
+      var xa = bw - (i + 0.5) * (2 * bw / scallops);
+      var xb = bw - (i + 1) * (2 * bw / scallops);
+      ctx.quadraticCurveTo(xa, bh * 0.16, xb, 0);
+    }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(235,220,255,0.35)';
+    ctx.lineWidth = Math.max(0.6, L * 0.01);
+    ctx.stroke();
+    // 内側の模様
+    ctx.strokeStyle = 'rgba(255,240,255,0.25)';
+    for (i = 0; i < 4; i++) {
+      var ang = -Math.PI / 2 + (i - 1.5) * 0.55;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(ang) * bw * 0.32, -bh * 0.45 + Math.sin(ang) * bh * 0.1, bw * 0.13, bh * 0.2, ang + Math.PI / 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  /* ---------- 背景 ---------- */
+  function drawBackground(time, dt) {
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = surfaceGlow;
+    ctx.fillRect(0, 0, W, U * 4);
+
+    // 光の筋
+    for (var i = 0; i < rays.length; i++) {
+      var r = rays[i];
+      var sway = Math.sin(time * r.speed + r.phase);
+      var x = r.x * W + sway * W * 0.03;
+      var topW = r.w * W * 0.35, botW = r.w * W * 1.5;
+      var alpha = r.a * (0.6 + 0.4 * Math.sin(time * r.speed * 1.9 + r.phase * 2));
+      var g = ctx.createLinearGradient(0, 0, 0, H * 0.85);
+      g.addColorStop(0, 'rgba(140,190,255,' + alpha + ')');
+      g.addColorStop(1, 'rgba(140,190,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - topW / 2, 0);
+      ctx.lineTo(x + topW / 2, 0);
+      ctx.lineTo(x + botW / 2 + r.skew * W, H * 0.85);
+      ctx.lineTo(x - botW / 2 + r.skew * W, H * 0.85);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 水面のゆらぎ
+    ctx.strokeStyle = 'rgba(170,210,255,0.13)';
+    ctx.lineWidth = 1;
+    for (var line = 0; line < 2; line++) {
+      ctx.beginPath();
+      var yb = U * (0.5 + line * 0.5);
+      for (var sx = 0; sx <= W; sx += 12) {
+        var sy = yb + Math.sin(sx * 0.02 + time * (1.2 + line * 0.4)) * 1.6 + Math.sin(sx * 0.007 - time * 0.7) * 2.2;
+        if (sx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.globalAlpha = line === 0 ? 1 : 0.5;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // マリンスノー
+    for (var s = 0; s < snow.length; s++) {
+      var p = snow[s];
+      p.y += p.vy * dt;
+      p.x += Math.sin(time * 0.3 + p.ph) * 0.06 * dt;
+      if (p.y > H + 4) { p.y = -4; p.x = rand(0, W); }
+      ctx.fillStyle = 'rgba(200,220,240,' + p.a + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 海藻のシルエット
+    ctx.lineCap = 'round';
+    for (var k = 0; k < kelps.length; k++) {
+      var kp = kelps[k];
+      var kx = kp.x * W, base = seabedY(kx) + U * 0.4, kh = kp.h * H;
+      ctx.strokeStyle = 'rgba(30,70,80,0.35)';
+      ctx.lineWidth = kp.w;
+      ctx.beginPath(); ctx.moveTo(kx, base);
+      for (var t = 1; t <= 10; t++) {
+        var ky = base - (t / 10) * kh;
+        var kxx = kx + Math.sin(time * kp.sp + kp.phase + t * 0.45) * (t / 10) * U * 0.8;
+        ctx.lineTo(kxx, ky);
+      }
+      ctx.stroke();
+    }
+
+    // 海底
+    var sg = ctx.createLinearGradient(0, H - U * 2.5, 0, H);
+    sg.addColorStop(0, 'rgba(14,28,46,0.95)');
+    sg.addColorStop(1, 'rgba(2,5,10,1)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (var bx = 0; bx <= W + 20; bx += 20) ctx.lineTo(bx, seabedY(bx));
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,160,210,0.07)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var bx2 = 0; bx2 <= W + 20; bx2 += 20) { if (bx2 === 0) ctx.moveTo(bx2, seabedY(bx2)); else ctx.lineTo(bx2, seabedY(bx2)); }
+    ctx.stroke();
+  }
+
+  /* ---------- 気泡 ---------- */
+  function updateBubbles(time, dt) {
+    if (Math.random() < 0.035 * dt) {
+      var vx = vents[Math.floor(Math.random() * vents.length)] * W;
+      bubbles.push({ x: vx + rand(-8, 8), y: seabedY(vx) - 2, r: rand(1.2, 3.6), vy: rand(0.35, 0.8), ph: rand(0, 6.28) });
+    }
+    if (Math.random() < 0.006 * dt) {
+      var rx = rand(0, W);
+      bubbles.push({ x: rx, y: seabedY(rx) - 2, r: rand(1, 2.4), vy: rand(0.3, 0.6), ph: rand(0, 6.28) });
+    }
+    for (var i = bubbles.length - 1; i >= 0; i--) {
+      var b = bubbles[i];
+      b.y -= b.vy * dt * (1 + b.r * 0.08);
+      b.x += Math.sin(time * 2.2 + b.ph) * 0.25 * dt;
+      if (b.y < U * 0.7) {
+        if (b.r > 2.8 && ripples.length < 30) addRipple(b.x, U * 0.6, U * 1.2, 1);
+        bubbles.splice(i, 1);
+        continue;
+      }
+      ctx.strokeStyle = 'rgba(190,225,255,0.35)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(230,245,255,0.45)';
+      ctx.beginPath(); ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  /* ---------- 波紋 ---------- */
+  function addRipple(x, y, maxR, count) {
+    count = count || 3;
+    for (var i = 0; i < count; i++) {
+      ripples.push({ x: x, y: y, r: 0, maxR: maxR * (1 - i * 0.18), delay: i * 14, a: 0.55 });
+    }
+  }
+  function drawRipples(dt) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = ripples.length - 1; i >= 0; i--) {
+      var rp = ripples[i];
+      if (rp.delay > 0) { rp.delay -= dt; continue; }
+      rp.r += (rp.maxR - rp.r) * 0.03 * dt + 0.15 * dt;
+      var k = rp.r / rp.maxR;
+      if (k >= 0.99) { ripples.splice(i, 1); continue; }
+      ctx.strokeStyle = 'rgba(170,215,255,' + (rp.a * (1 - k)) + ')';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- メインループ ---------- */
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(3, (now - last) / 16.667);
+    last = now;
+    var time = now / 1000;
+    if (W && H) {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      drawBackground(time, dt);
+      updateBubbles(time, dt);
+      for (var i = 0; i < creatures.length; i++) {
+        creatures[i].update(dt);
+        creatures[i].draw(time);
+      }
+      drawRipples(dt);
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, W, H);
+
+      var before = creatures.length;
+      creatures = creatures.filter(function (c) { return !c.dead; });
+      if (before !== creatures.length) refreshStatus();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* =================================================================
+   * 状態とUI
+   * ================================================================= */
+  var loaded = false;
+  var busy = false;
+  var selectedTag = null;
+  var modalCreature = null;
+  var lastFocus = null;
+
+  var ta = $('text');
+  var charsEl = $('chars');
+  var sinkBtn = $('sinkBtn');
+  var hintEl = $('hint');
+  var countEl = $('count');
+  var countNum = $('countNum');
+  var aqMsg = $('aqMsg');
+
+  function alive() { return creatures.filter(function (c) { return !c.leaving; }); }
+  function findById(id) { for (var i = 0; i < creatures.length; i++) if (creatures[i].id === id) return creatures[i]; return null; }
+
+  function refreshStatus() {
+    var n = alive().length;
+    countNum.textContent = n;
+    countEl.classList.toggle('full', n >= MAX);
+    countEl.setAttribute('aria-label', '現在 ' + n + ' 匹 / 上限 ' + MAX + ' 匹');
+    if (loaded) {
+      aqMsg.textContent = 'まだ、何も沈んでいません';
+      aqMsg.classList.toggle('hidden', n > 0);
+    }
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 4200);
+  }
+
+  /* ---------- タグボタン ---------- */
+  var tagsEl = $('tags');
+  TAG_NAMES.forEach(function (name) {
+    var t = TAGS[name];
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tag';
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', 'false');
+    btn.dataset.tag = name;
+    btn.style.setProperty('--c', t.color);
+    btn.style.setProperty('--cs', 'rgba(' + t.rgb + ',0.1)');
+    var tt = document.createElement('span'); tt.className = 't';
+    var sw = document.createElement('span'); sw.className = 'sw';
+    tt.appendChild(sw); tt.appendChild(document.createTextNode(name));
+    var ss = document.createElement('span'); ss.className = 's'; ss.textContent = t.name;
+    btn.appendChild(tt); btn.appendChild(ss);
+    btn.addEventListener('click', function () {
+      selectedTag = name;
+      Array.prototype.forEach.call(tagsEl.children, function (b) { b.setAttribute('aria-checked', String(b.dataset.tag === name)); });
+      updateForm();
+    });
+    tagsEl.appendChild(btn);
+  });
+
+  function updateForm() {
+    var len = ta.value.length;
+    charsEl.textContent = len + ' / 140';
+    charsEl.classList.toggle('near', len >= 120);
+    var hasText = ta.value.trim().length > 0;
+    sinkBtn.disabled = !(hasText && selectedTag) || busy;
+    hintEl.textContent = hasText && !selectedTag ? '理由をひとつ、選んでください' : (navigator.maxTouchPoints > 0 ? '' : 'Ctrl / ⌘ + Enter でも沈められます');
+  }
+  ta.addEventListener('input', updateForm);
+  ta.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); sink(); }
+  });
+  sinkBtn.addEventListener('click', sink);
+
+  /* ---------- 文字が沈む演出 ---------- */
+  function sinkText(text, targetX, targetY) {
+    var r = ta.getBoundingClientRect();
+    var cs = getComputedStyle(ta);
+    var layer = document.createElement('div');
+    layer.className = 'sink-text';
+    layer.style.left = r.left + 'px';
+    layer.style.top = r.top + 'px';
+    layer.style.width = r.width + 'px';
+    layer.style.padding = cs.padding;
+    layer.style.fontSize = cs.fontSize;
+    layer.style.lineHeight = cs.lineHeight;
+    layer.style.letterSpacing = cs.letterSpacing;
+    var spans = [];
+    Array.from(text).forEach(function (ch) {
+      if (ch === '\n' || ch === ' ' || ch === '　') { layer.appendChild(document.createTextNode(ch)); return; }
+      var s = document.createElement('span');
+      s.textContent = ch;
+      layer.appendChild(s);
+      spans.push(s);
+    });
+    $('sinkLayer').appendChild(layer);
+
+    var anims = spans.map(function (s, i) {
+      var b = s.getBoundingClientRect();
+      var cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      var dx = targetX - cx + rand(-24, 24);
+      var dy = targetY - cy + rand(-6, 10);
+      var delay = Math.min(i * 16, 700) + rand(0, 140);
+      var dur = reducedMotion ? 500 : rand(1700, 2400);
+      var anim = s.animate([
+        { transform: 'translate(0px,0px)', filter: 'blur(0px)', opacity: 1 },
+        { transform: 'translate(' + (dx * 0.1 + rand(-10, 10)) + 'px,' + Math.max(14, dy * 0.16) + 'px)', filter: 'blur(1.2px)', opacity: 0.85, offset: 0.3 },
+        { transform: 'translate(' + (dx * 0.78) + 'px,' + (dy * 0.82) + 'px) scale(.7)', filter: 'blur(4px)', opacity: 0.45, offset: 0.75 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.3)', filter: 'blur(9px)', opacity: 0 }
+      ], { duration: dur, delay: delay, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' });
+      return anim.finished.catch(function () {});
+    });
+    return Promise.all(anims).then(function () { layer.remove(); });
+  }
+
+  /* ---------- 沈める ---------- */
+  function sink() {
+    var text = ta.value.trim();
+    var tag = selectedTag;
+    if (!text || !tag || busy) return;
+    busy = true;
+    updateForm();
+
+    // サーバー保存は演出と並行して開始
+    var saving = api.add(text, tag);
+
+    var aqRect = aq.getBoundingClientRect();
+    var toX = W * rand(0.3, 0.7);
+    var surfaceY = U * 0.6;
+    var textDone = sinkText(ta.value, aqRect.left + toX, aqRect.top + surfaceY);
+    ta.value = '';
+    updateForm();
+
+    var tmp = new Creature({ id: 'tmp-' + Date.now(), createdAt: new Date().toISOString(), text: text, tag: tag }, {
+      x: toX, y: surfaceY + U, ty: rand(swimTop() + U, swimBottom()), born: -1, fromSurface: true, bornSpeed: 0.012
+    });
+
+    sleep(reducedMotion ? 450 : 1500).then(function () {
+      addRipple(toX, surfaceY, U * 4.5, 3);
+      // 上限ルール：最も古い1匹が泳ぎ去る
+      var list = alive().sort(function (a, b) { return a.created - b.created; });
+      var overflowed = false;
+      while (list.length >= MAX) { list.shift().leave(); overflowed = true; }
+      if (overflowed) toast('一番古い記憶が海へ還りました');
+      tmp.born = 0;
+      creatures.push(tmp);
+      refreshStatus();
+      return saving.then(function (res) {
+        tmp.id = res.entry.id;
+        tmp.entry = res.entry;
+        tmp.created = Date.parse(res.entry.createdAt) || tmp.created;
+        (res.released || []).forEach(function (id) {
+          var f = findById(id);
+          if (f && !f.leaving) { f.leave(); if (!overflowed) toast('一番古い記憶が海へ還りました'); }
+        });
+        if (tmp.pendingRelease) api.release(tmp.id).catch(resync);
+        refreshStatus();
+      }, function (err) {
+        console.error(err);
+        tmp.leave();
+        toast('うまく沈められませんでした。もう一度お試しください');
+        resync();
+      });
+    }).then(function () { return textDone; }).then(function () {
+      busy = false;
+      updateForm();
+    });
+  }
+
+  /* ---------- 同期 ---------- */
+  function sync(list) {
+    var ids = {};
+    list.forEach(function (e) { ids[e.id] = true; });
+    creatures.forEach(function (c) {
+      if (!c.leaving && c.id.indexOf('tmp-') !== 0 && !ids[c.id]) c.leave();
+    });
+    var n = 0;
+    list.forEach(function (e) {
+      var c = findById(e.id);
+      if (c) { c.entry = e; return; }
+      creatures.push(new Creature(e, { born: -n * 0.08 }));
+      n++;
+    });
+    refreshStatus();
+  }
+  function resync() {
+    api.list().then(sync).catch(function (e) { console.error(e); });
+  }
+
+  /* ---------- モーダル ---------- */
+  var modal = $('modal');
+  function openModal(c) {
+    if (modalCreature) modalCreature.selected = false;
+    modalCreature = c;
+    c.selected = true;
+    var t = c.t;
+    $('mSw').style.setProperty('--c', t.color);
+    $('mTag').textContent = c.entry.tag;
+    $('mKind').textContent = t.name;
+    $('mBody').textContent = c.entry.text;
+    $('mTime').textContent = fmtDate(c.entry.createdAt);
+    modal.querySelector('.card').style.setProperty('--glow', 'rgba(' + t.rgb + ',0.14)');
+    lastFocus = document.activeElement;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { $('mRelease').focus({ preventScroll: true }); }, 50);
+  }
+  function closeModal() {
+    if (!modal.classList.contains('open')) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    if (modalCreature) modalCreature.selected = false;
+    modalCreature = null;
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+  $('mClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  $('mRelease').addEventListener('click', function () {
+    var c = modalCreature;
+    closeModal();
+    if (!c || c.leaving) return;
+    c.leave();
+    refreshStatus();
+    toast('ひとつの記憶が、海へ還っていきました');
+    if (c.id.indexOf('tmp-') === 0) { c.pendingRelease = true; return; }
+    api.release(c.id).catch(function (err) {
+      console.error(err);
+      toast('うまく還せませんでした。もう一度お試しください');
+      resync();
+    });
+  });
+
+  /* ---------- 魚のタップ ---------- */
+  function hitTest(clientX, clientY) {
+    var r = cv.getBoundingClientRect();
+    var x = clientX - r.left, y = clientY - r.top;
+    var time = performance.now() / 1000;
+    var best = null, bestD = Infinity;
+    creatures.forEach(function (c) {
+      if (c.leaving || c.born < 0.3) return;
+      var p = c.pos(time);
+      var L = c.len();
+      var cy = c.kind === 'jelly' ? p.y + L * 0.15 : p.y;
+      var d = Math.hypot(x - p.x, y - cy);
+      var hitR = Math.max(L * 0.7, 24);
+      if (d < hitR && d < bestD) { best = c; bestD = d; }
+    });
+    return best;
+  }
+  cv.addEventListener('click', function (e) {
+    var c = hitTest(e.clientX, e.clientY);
+    if (c) openModal(c);
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    cv.style.cursor = hitTest(e.clientX, e.clientY) ? 'pointer' : 'default';
+  });
+
+  /* ---------- 水槽鑑賞モード ---------- */
+  var modeBtn = $('modeBtn');
+  function setViewing(on) {
+    document.body.classList.toggle('viewing', on);
+    modeBtn.setAttribute('aria-pressed', String(on));
+    if (on) ta.blur();
+  }
+  modeBtn.addEventListener('click', function () {
+    setViewing(!document.body.classList.contains('viewing'));
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (modal.classList.contains('open')) closeModal();
+    else if (document.body.classList.contains('viewing')) setViewing(false);
+  });
+
+  /* ---------- 端末保存モード：注記とバックアップ ---------- */
+  if (!hasGAS) {
+    $('localNote').hidden = false;
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+
+    $('exportBtn').addEventListener('click', function () {
+      var data = api.exportAll();
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var d = new Date();
+      var p = function (n) { return String(n).padStart(2, '0'); };
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kakanakatta-log-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      toast('水槽の記録を書き出しました');
+    });
+
+    var fileInput = $('importFile');
+    $('importBtn').addEventListener('click', function () { fileInput.click(); });
+    fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (!f) return;
+      f.text().then(function (txt) {
+        var n = api.importAll(JSON.parse(txt));
+        toast(n ? n + '件の記憶を読み込みました' : '新しく読み込む記憶はありませんでした');
+        resync();
+      }).catch(function (err) {
+        console.error(err);
+        toast('このファイルは読み込めませんでした');
+      });
+    });
+  }
+
+  /* ---------- 起動 ---------- */
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(aq);
+  else window.addEventListener('resize', resize);
+  requestAnimationFrame(function (t) { last = t; frame(t); });
+  updateForm();
+
+  api.list().then(function (list) {
+    loaded = true;
+    sync(list || []);
+  }).catch(function (err) {
+    console.error(err);
+    loaded = true;
+    aqMsg.textContent = '水槽を読み込めませんでした';
+    aqMsg.classList.remove('hidden');
+  });
+})();
+</script>
+</body>
+</html>
