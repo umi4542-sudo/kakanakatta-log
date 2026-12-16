@@ -4,10 +4,10 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>書かなかったことログ</title>
+<title>ことばの深海</title>
 <meta name="description" content="言わなかった言葉を、深海の大水槽に沈めておく場所。記録はあなたの端末の中だけに残ります。">
 <meta name="theme-color" content="#02050b">
-<meta property="og:title" content="書かなかったことログ（深海・大水槽アクアリウム）">
+<meta property="og:title" content="ことばの深海">
 <meta property="og:description" content="言わなかった言葉を、深海の水槽に沈めておく場所。">
 <link rel="icon" type="image/png" sizes="32x32" href="https://umi4542-sudo.github.io/kakanakatta-log/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="https://umi4542-sudo.github.io/kakanakatta-log/icon-192.png">
@@ -15,7 +15,7 @@
 <link rel="manifest" href="https://umi4542-sudo.github.io/kakanakatta-log/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="書かなかったこと">
+<meta name="apple-mobile-web-app-title" content="ことばの深海">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://umi4542-sudo.github.io/kakanakatta-log/">
@@ -238,6 +238,8 @@
     .lead { font-size: 12.5px; }
     textarea { height: 84px; font-size: 16px; }
     .tags { grid-template-columns: repeat(2, 1fr); }
+    .tag { padding: 10px 9px; }
+    .tag .t { font-size: 12.5px; letter-spacing: .02em; white-space: nowrap; gap: 7px; }
     .sink { padding: 11px 24px 11px 30px; }
     .aquarium { min-height: 300px; border-radius: 16px; }
     .card { padding: 22px 20px 18px; }
@@ -253,8 +255,8 @@
 <div class="app">
   <header class="header">
     <div class="title">
-      <h1>書かなかったことログ</h1>
-      <p>深海・大水槽アクアリウム</p>
+      <h1>ことばの深海</h1>
+      <p>書かなかったことログ</p>
     </div>
     <button class="mode-btn" id="modeBtn" type="button" aria-pressed="false">
       <span class="dot"></span><span class="long">水槽鑑賞モード</span><span class="short">鑑賞</span>
@@ -320,14 +322,15 @@
   // 感情タグ → 生まれる生き物
   var TAGS = {
     '角が立つから':       { kind: 'reef',    name: '海水魚',   color: '#ff9a4a', rgb: '255,154,74'  },
-    'まだ早いから':       { kind: 'dolphin', name: 'イルカ',   color: '#9cc4e4', rgb: '156,196,228' },
+    'まずいことになるから': { kind: 'dolphin', name: 'イルカ',   color: '#9cc4e4', rgb: '156,196,228' },
     '自分だけのもの':     { kind: 'orca',    name: 'シャチ',   color: '#e8eef4', rgb: '232,238,244' },
-    '言葉にできないから': { kind: 'whale',   name: 'クジラ',   color: '#4f86c6', rgb: '79,134,198'  }
+    'なんか嫌だから':     { kind: 'whale',   name: 'クジラ',   color: '#4f86c6', rgb: '79,134,198'  }
   };
   var TAG_NAMES = Object.keys(TAGS);
   // 旧バージョンで使っていたタグ（過去の記録の表示用）
-  var LEGACY_TAGS = { '疲れていたから': '言葉にできないから' };
-  function tagInfo(tag) { return TAGS[tag] || TAGS[LEGACY_TAGS[tag]] || TAGS[TAG_NAMES[0]]; }
+  var LEGACY_TAGS = { 'まだ早いから': 'まずいことになるから', '言葉にできないから': 'なんか嫌だから', '疲れていたから': 'なんか嫌だから' };
+  function tagName(tag) { return TAGS[tag] ? tag : (LEGACY_TAGS[tag] || tag); }
+  function tagInfo(tag) { return TAGS[tagName(tag)] || TAGS[TAG_NAMES[0]]; }
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* =================================================================
@@ -1772,7 +1775,7 @@
     c.selected = true;
     var t = c.t;
     $('mSw').style.setProperty('--c', t.color);
-    $('mTag').textContent = c.entry.tag;
+    $('mTag').textContent = tagName(c.entry.tag);
     $('mKind').textContent = c.kindName();
     $('mBody').textContent = c.entry.text;
     $('mTime').textContent = fmtDate(c.entry.createdAt);

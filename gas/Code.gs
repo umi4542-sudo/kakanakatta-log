@@ -1,5 +1,5 @@
 /**
- * 書かなかったことログ（深海・大水槽アクアリウム版）
+ * ことばの深海 ― 書かなかったことログ
  * サーバー側スクリプト
  *
  * - バインドされたスプレッドシートの「ログ」シートをデータベースとして使います
@@ -14,8 +14,9 @@ const STATUS = { ACTIVE: 'active', RELEASED: 'released' };
 const MAX_ACTIVE = 20;
 const MAX_LENGTH = 140;
 // 感情タグ → 生まれる生き物
-//   角が立つから → 海水魚 / まだ早いから → イルカ / 自分だけのもの → シャチ / 言葉にできないから → クジラ
-const TAGS = ['角が立つから', 'まだ早いから', '自分だけのもの', '言葉にできないから'];
+//   角が立つから → 海水魚 / まずいことになるから → イルカ / 自分だけのもの → シャチ / なんか嫌だから → クジラ
+//   （旧タグ「まだ早いから」「言葉にできないから」「疲れていたから」の行はそのまま残り、画面では新しい名前で表示されます）
+const TAGS = ['角が立つから', 'まずいことになるから', '自分だけのもの', 'なんか嫌だから'];
 
 /* ------------------------------------------------------------------ */
 /* Webアプリの入口                                                      */
@@ -24,7 +25,7 @@ const TAGS = ['角が立つから', 'まだ早いから', '自分だけのもの
 function doGet() {
   getSheet_(); // 初回アクセス時にシートとヘッダー行を用意
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('書かなかったことログ')
+    .setTitle('ことばの深海')
     .setFaviconUrl('https://umi4542-sudo.github.io/kakanakatta-log/favicon-32.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
@@ -142,7 +143,7 @@ function getSpreadsheet_() {
   } catch (e) { /* 友達はバインド先にアクセスできないので、ここに来る */ }
 
   // 友達用：自分のドライブに新しく作る
-  const ss = SpreadsheetApp.create('書かなかったことログ');
+  const ss = SpreadsheetApp.create('ことばの深海');
   props.setProperty('SPREADSHEET_ID', ss.getId());
   return ss;
 }
