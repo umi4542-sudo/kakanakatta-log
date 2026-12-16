@@ -227,6 +227,38 @@
   .close { padding: 10px 8px; font-size: 12.5px; letter-spacing: .2em; color: var(--ink-faint); transition: color .4s; }
   .close:hover { color: var(--ink); }
 
+  /* ---------- Sea (season / time) ---------- */
+  .sea-chip {
+    position: absolute; top: 12px; right: 12px; z-index: 3;
+    display: flex; align-items: center; gap: 8px; padding: 6px 13px 6px 11px; border-radius: 999px;
+    background: rgba(160, 190, 230, .1); border: 1px solid rgba(255, 255, 255, .14);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 12px; letter-spacing: .16em; color: var(--ink-dim); transition: top .9s var(--ease), color .4s;
+  }
+  .sea-chip:hover { color: var(--ink); }
+  .sea-chip .sw { width: 6px; height: 6px; border-radius: 50%; background: #9fd4ff; box-shadow: 0 0 8px #9fd4ff; }
+  .sea-chip.fixed .sw { background: #ffd9a0; box-shadow: 0 0 8px #ffd9a0; }
+  body.viewing .sea-chip { top: calc(74px + env(safe-area-inset-top)); }
+  .sea-menu {
+    position: absolute; top: 52px; right: 12px; z-index: 4; width: min(300px, calc(100% - 24px));
+    padding: 14px 14px 10px; border-radius: 16px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .04));
+    border: 1px solid rgba(255, 255, 255, .16);
+    backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+  }
+  .sea-menu[hidden] { display: none; }
+  body.viewing .sea-menu { top: calc(114px + env(safe-area-inset-top)); }
+  .sea-row { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+  .sea-row .k { width: 3em; font-size: 11px; color: var(--ink-faint); letter-spacing: .2em; flex-shrink: 0; }
+  .sea-row button {
+    flex: 1; padding: 7px 0; border-radius: 9px; border: 1px solid transparent;
+    font-size: 12.5px; letter-spacing: .06em; color: var(--ink-dim); transition: background .3s, border-color .3s, color .3s;
+  }
+  .sea-row button:hover { color: var(--ink); }
+  .sea-row button[aria-pressed="true"] { color: var(--ink); background: rgba(159, 212, 255, .12); border-color: rgba(159, 212, 255, .35); }
+  .sea-note { font-size: 10.5px; line-height: 1.7; color: var(--ink-faint); letter-spacing: .06em; margin-top: 2px; }
+
   /* ---------- Archive ---------- */
   .tank-banner {
     position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -350,6 +382,16 @@
   <main class="aquarium" id="aquarium">
     <canvas id="tank" aria-label="大水槽。泳いでいる生き物をタップすると、沈めた言葉を読めます。"></canvas>
     <div class="aq-msg" id="aqMsg">水を満たしています…</div>
+    <button class="sea-chip" id="seaChip" type="button" aria-haspopup="true" aria-expanded="false"><span class="sw"></span><span id="seaLabel"></span></button>
+    <div class="sea-menu" id="seaMenu" hidden>
+      <div class="sea-row"><span class="k">季節</span>
+        <button type="button" data-k="season" data-v="auto">自動</button><button type="button" data-k="season" data-v="spring">春</button><button type="button" data-k="season" data-v="summer">夏</button><button type="button" data-k="season" data-v="autumn">秋</button><button type="button" data-k="season" data-v="winter">冬</button>
+      </div>
+      <div class="sea-row"><span class="k">時間</span>
+        <button type="button" data-k="time" data-v="auto">自動</button><button type="button" data-k="time" data-v="morning">朝</button><button type="button" data-k="time" data-v="day">昼</button><button type="button" data-k="time" data-v="night">晩</button>
+      </div>
+      <p class="sea-note">「自動」は、この端末の日付と時刻に合わせて移り変わります。</p>
+    </div>
     <div class="tank-banner" id="tankBanner" hidden>
       <span id="tankLabel"></span>
       <button type="button" id="backBtn">いまの水槽へ戻る</button>
@@ -585,7 +627,7 @@
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
     vignette.addColorStop(1, 'rgba(3,4,26,0.55)');
 
-    if (first) buildScene();
+    if (first) { buildScene(); buildSeasonParticles(); }
     else {
       snow.forEach(function (s) { s.x = rand(0, W); s.y = rand(0, H); });
     }
@@ -971,8 +1013,8 @@
     // 輪郭の発光
     ctx.save();
     ctx.shadowColor = rgba(glow, 0.95);
-    ctx.shadowBlur = Math.min(18, 4 + L * 0.05) * (CUR.lite ? 0.6 : 1);
-    ctx.strokeStyle = rgba(glow, 0.55);
+    ctx.shadowBlur = Math.min(22, (4 + L * 0.05) * SEA.glow) * (CUR.lite ? 0.6 : 1);
+    ctx.strokeStyle = rgba(glow, Math.min(0.9, 0.55 * SEA.glow));
     ctx.lineWidth = Math.max(0.8, L * 0.006);
     ctx.beginPath(); path(); ctx.stroke();
     ctx.restore();
@@ -1457,6 +1499,174 @@
     ctx.restore();
   }
 
+  /* =================================================================
+   * 季節と時間帯：海の色・光・漂うものを変える
+   *   季節 … 春(3〜5月) 夏(6〜8月) 秋(9〜11月) 冬(12〜2月)
+   *   時間 … 朝(5〜10時) 昼(10〜17時) 晩(17〜5時)
+   * ================================================================= */
+  var SEASONS = {
+    spring: { label: '春', tint: [140, 220, 195], amt: 0.24, ray: [255, 228, 238], rayK: 1.0,  plank: ['190,255,230', '255,200,230', '160,230,255'] },
+    summer: { label: '夏', tint: [0, 215, 245],   amt: 0.3, ray: [215, 248, 255], rayK: 1.3,  plank: ['150,245,255', '120,255,220', '210,255,250'] },
+    autumn: { label: '秋', tint: [215, 135, 65],  amt: 0.27, ray: [255, 214, 160], rayK: 0.95, plank: ['255,210,140', '255,170,120', '200,230,255'] },
+    winter: { label: '冬', tint: [175, 188, 212], amt: 0.28,  ray: [220, 232, 255], rayK: 0.9,  plank: ['225,238,255', '175,205,255', '255,255,255'] }
+  };
+  var TIMES = {
+    morning: { label: '朝', bg: [[150, 135, 185], [62, 96, 160], [28, 60, 116], [12, 29, 74]], rayK: 1.0, rayTint: [255, 195, 160], rayMix: 0.6,
+               surf: [255, 200, 175], surfA: 0.42, haze: [30, 42, 96], glow: 1.0, plankK: 0.8, sun: [255, 180, 140], sunA: 0.5, sunX: 0.12 },
+    day:     { label: '昼', bg: [[40, 120, 208], [26, 86, 168], [18, 58, 126], [10, 28, 76]], rayK: 1.15, rayTint: [255, 255, 255], rayMix: 0.0,
+               surf: [175, 228, 255], surfA: 0.32, haze: [14, 34, 92], glow: 0.9, plankK: 0.65, sun: [230, 246, 255], sunA: 0.2, sunX: 0.5 },
+    night:   { label: '晩', bg: [[16, 32, 80], [11, 23, 60], [8, 15, 42], [3, 5, 24]], rayK: 0.3, rayTint: [170, 190, 255], rayMix: 0.65,
+               surf: [160, 180, 255], surfA: 0.12, haze: [6, 12, 40], glow: 1.55, plankK: 1.8, sun: [215, 225, 255], sunA: 0.24, sunX: 0.82 }
+  };
+  var SEASON_KEYS = ['spring', 'summer', 'autumn', 'winter'];
+  var TIME_KEYS = ['morning', 'day', 'night'];
+
+  function autoSeason(d) { var m = d.getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
+  function autoTime(d) { var h = d.getHours(); return h >= 5 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'day' : 'night'; }
+
+  var seaPref = { season: 'auto', time: 'auto' };
+  try { var sp0 = JSON.parse(localStorage.getItem('kotoba-sea') || 'null'); if (sp0) seaPref = sp0; } catch (e) {}
+  function currentSeason() { return seaPref.season === 'auto' ? autoSeason(new Date()) : seaPref.season; }
+  function currentTime() { return seaPref.time === 'auto' ? autoTime(new Date()) : seaPref.time; }
+
+  function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function seaTarget(sk, tk) {
+    var s = SEASONS[sk], t = TIMES[tk], amt = s.amt * (tk === 'night' ? 0.5 : 1);
+    var layers = {}; SEASON_KEYS.forEach(function (k) { layers[k] = k === sk ? 1 : 0; });
+    return {
+      bg: t.bg.map(function (c) { return mix3(c, s.tint, amt); }),
+      ray: mix3(s.ray, t.rayTint, t.rayMix), rayK: t.rayK * s.rayK,
+      surf: t.surf, surfA: t.surfA, haze: t.haze, glow: t.glow, plankK: t.plankK,
+      sun: t.sun, sunA: t.sunA, sunX: t.sunX,
+      layers: layers, night: tk === 'night' ? 1 : 0
+    };
+  }
+  var SEA = seaTarget(currentSeason(), currentTime());
+  var SEA_TARGET = SEA;
+  var seaPlank = SEASONS[currentSeason()].plank;
+  SEA = JSON.parse(JSON.stringify(SEA));
+
+  // 目標の海へ、数秒かけてゆっくり移り変わる
+  function stepSea(dt) {
+    var k = Math.min(1, 0.012 * dt), T = SEA_TARGET;
+    function L3(a, b) { for (var i = 0; i < 3; i++) a[i] += (b[i] - a[i]) * k; }
+    for (var i = 0; i < 4; i++) L3(SEA.bg[i], T.bg[i]);
+    L3(SEA.ray, T.ray); L3(SEA.surf, T.surf); L3(SEA.haze, T.haze); L3(SEA.sun, T.sun);
+    ['rayK', 'surfA', 'glow', 'plankK', 'sunA', 'sunX', 'night'].forEach(function (n) { SEA[n] += (T[n] - SEA[n]) * k; });
+    SEASON_KEYS.forEach(function (n) { SEA.layers[n] += (T.layers[n] - SEA.layers[n]) * k; });
+  }
+  function c3(a, al) { return 'rgba(' + Math.round(a[0]) + ',' + Math.round(a[1]) + ',' + Math.round(a[2]) + ',' + al + ')'; }
+
+  function applySea() {
+    var sk = currentSeason(), tk = currentTime();
+    SEA_TARGET = seaTarget(sk, tk);
+    seaPlank = SEASONS[sk].plank;
+    var auto = seaPref.season === 'auto' && seaPref.time === 'auto';
+    $('seaLabel').textContent = SEASONS[sk].label + 'の' + TIMES[tk].label;
+    $('seaChip').classList.toggle('fixed', !auto);
+    $('seaChip').setAttribute('aria-label', '海の様子：' + SEASONS[sk].label + 'の' + TIMES[tk].label + (auto ? '（自動）' : '（固定）'));
+    Array.prototype.forEach.call(document.querySelectorAll('.sea-menu button'), function (b) {
+      b.setAttribute('aria-pressed', String(seaPref[b.dataset.k] === b.dataset.v));
+    });
+  }
+
+  /* ---------- 季節の漂うもの ---------- */
+  var petals = [], leaves = [], flakes = [];
+  function buildSeasonParticles() {
+    petals = []; leaves = []; flakes = [];
+    for (var i = 0; i < 40; i++) petals.push({ x: rand(0, W), y: rand(-H, H), vy: rand(0.12, 0.3), s: rand(3, 6.5), rot: rand(0, 6.28), vr: rand(-0.02, 0.02), ph: rand(0, 6.28) });
+    var LC = ['226,85,44', '240,138,46', '212,60,42', '242,179,58'];
+    for (var j = 0; j < 22; j++) leaves.push({ x: rand(0, W), y: rand(-H, H), vy: rand(0.12, 0.26), s: rand(6, 11), rot: rand(0, 6.28), vr: rand(-0.015, 0.015), ph: rand(0, 6.28), c: LC[j % LC.length] });
+    for (var k = 0; k < 80; k++) flakes.push({ x: rand(0, W), y: rand(0, H), vy: rand(0.15, 0.45), r: rand(0.7, 2.3), ph: rand(0, 6.28) });
+  }
+  function drift(p, time, dt, sway) {
+    p.y += p.vy * dt;
+    p.x += Math.sin(time * 0.5 + p.ph) * sway * dt;
+    if (p.rot != null) p.rot += p.vr * dt;
+    if (p.y > H + 12) { p.y = -12; p.x = rand(0, W); }
+  }
+  function drawPetals(time, dt, op) {
+    ctx.save();
+    petals.forEach(function (p) {
+      drift(p, time, dt, 0.25);
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(time * 0.8 + p.ph)));
+      var s = p.s;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.2, -s * 0.9); ctx.lineTo(0, -s * 0.65); ctx.lineTo(s * 0.2, -s * 0.9);
+      ctx.bezierCurveTo(s * 0.9, -s * 0.8, s * 0.7, s * 0.6, 0, s);
+      ctx.bezierCurveTo(-s * 0.7, s * 0.6, -s * 0.9, -s * 0.8, -s * 0.2, -s * 0.9);
+      ctx.closePath();
+      ctx.shadowColor = 'rgba(255,200,225,' + (0.8 * op) + ')'; ctx.shadowBlur = 6;
+      ctx.fillStyle = 'rgba(255,198,218,' + (0.85 * op) + ')';
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+  function drawLeaves(time, dt, op) {
+    ctx.save();
+    leaves.forEach(function (p) {
+      drift(p, time, dt, 0.3);
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, 0.4 + 0.6 * Math.abs(Math.cos(time * 0.6 + p.ph)));
+      var s = p.s;
+      ctx.beginPath();
+      for (var i = 0; i < 10; i++) {
+        var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.42 : s * (i === 0 ? 1 : 0.85);
+        if (!i) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.shadowColor = 'rgba(' + p.c + ',' + (0.7 * op) + ')'; ctx.shadowBlur = 5;
+      ctx.fillStyle = 'rgba(' + p.c + ',' + (0.85 * op) + ')'; ctx.fill();
+      ctx.strokeStyle = 'rgba(120,40,20,' + (0.5 * op) + ')'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(0, s * 0.2); ctx.lineTo(0, s * 1.3); ctx.stroke();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+  function drawSnow(time, dt, op) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    flakes.forEach(function (p) {
+      drift(p, time, dt, 0.15);
+      ctx.fillStyle = 'rgba(235,245,255,' + (0.12 * op) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(245,250,255,' + (0.75 * op) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    });
+    // 水面の霜
+    var g = ctx.createLinearGradient(0, 0, 0, U * 2.5);
+    g.addColorStop(0, 'rgba(235,245,255,' + (0.16 * op) + ')'); g.addColorStop(1, 'rgba(235,245,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, U * 2.5);
+    ctx.restore();
+  }
+  // 夏：水面近くで揺れる光の網目（コースティクス）
+  function drawCaustics(time, op) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineWidth = 1.3;
+    for (var j = 0; j < 4; j++) {
+      var y0 = U * 0.9 + j * H * 0.055;
+      ctx.strokeStyle = 'rgba(205,250,255,' + (0.2 * op * (1 - j * 0.2)) + ')';
+      for (var n = 0; n < 2; n++) {
+        ctx.beginPath();
+        for (var x = 0; x <= W; x += 10) {
+          var y = y0 + Math.sin(x * 0.018 + time * (0.5 + n * 0.25) + j * 2 + n) * H * 0.02 + Math.sin(x * 0.043 - time * 0.7 + n * 3) * H * 0.012;
+          if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function drawSeasonFront(time, dt) {
+    var L = SEA.layers;
+    if (L.spring > 0.01) drawPetals(time, dt, L.spring);
+    if (L.autumn > 0.01) drawLeaves(time, dt, L.autumn);
+    if (L.winter > 0.01) drawSnow(time, dt, L.winter);
+  }
+
   /* ---------- 背景 ---------- */
   // 光の筋（ゴッドレイ）。intensity で濃さを調整し、奥と手前の2回描いて奥行きを出す
   function drawRays(time, intensity) {
@@ -1465,11 +1675,11 @@
       var sway = Math.sin(time * r.speed + r.phase);
       var x = r.x * W + sway * W * 0.03;
       var topW = r.w * W * 0.35, botW = r.w * W * 1.6;
-      var alpha = r.a * intensity * (0.55 + 0.45 * Math.sin(time * r.speed * 1.9 + r.phase * 2));
+      var alpha = r.a * intensity * SEA.rayK * (0.55 + 0.45 * Math.sin(time * r.speed * 1.9 + r.phase * 2));
       var g = ctx.createLinearGradient(0, 0, 0, H * 0.9);
-      g.addColorStop(0, 'rgba(190,230,255,' + alpha + ')');
-      g.addColorStop(0.5, 'rgba(140,200,255,' + (alpha * 0.45) + ')');
-      g.addColorStop(1, 'rgba(140,200,255,0)');
+      g.addColorStop(0, c3(SEA.ray, alpha));
+      g.addColorStop(0.5, c3(SEA.ray, alpha * 0.4));
+      g.addColorStop(1, c3(SEA.ray, 0));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(x - topW / 2, 0);
@@ -1482,15 +1692,37 @@
   }
 
   function drawBackground(time, dt) {
-    ctx.fillStyle = bgGrad;
+    stepSea(dt);
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, c3(SEA.bg[0], 1)); bg.addColorStop(0.28, c3(SEA.bg[1], 1));
+    bg.addColorStop(0.62, c3(SEA.bg[2], 1)); bg.addColorStop(1, c3(SEA.bg[3], 1));
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = surfaceGlow;
+    var sg = ctx.createLinearGradient(0, 0, 0, U * 4);
+    sg.addColorStop(0, c3(SEA.surf, SEA.surfA)); sg.addColorStop(1, c3(SEA.surf, 0));
+    ctx.fillStyle = sg;
     ctx.fillRect(0, 0, W, U * 4);
+    // 水面越しの太陽（朝は左上に朝焼け、昼は真上、晩は右上に月明かり）
+    var sx0 = SEA.sunX * W, sr = Math.max(W, H) * 0.55;
+    var sun = ctx.createRadialGradient(sx0, -U, 0, sx0, -U, sr);
+    sun.addColorStop(0, c3(SEA.sun, SEA.sunA)); sun.addColorStop(0.35, c3(SEA.sun, SEA.sunA * 0.35)); sun.addColorStop(1, c3(SEA.sun, 0));
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
+    if (SEA.night > 0.02) {
+      // 水面に揺れる月の光
+      for (var mi = 0; mi < 3; mi++) {
+        var mw = U * (1.6 - mi * 0.4), my = U * (0.5 + mi * 0.35) + Math.sin(time * 0.9 + mi) * 1.5;
+        var mg = ctx.createRadialGradient(sx0, my, 0, sx0, my, mw);
+        mg.addColorStop(0, 'rgba(235,240,255,' + (0.22 * SEA.night * (1 - mi * 0.25)) + ')'); mg.addColorStop(1, 'rgba(235,240,255,0)');
+        ctx.fillStyle = mg; ctx.save(); ctx.translate(0, my); ctx.scale(1, 0.25); ctx.translate(0, -my);
+        ctx.beginPath(); ctx.arc(sx0, my, mw, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+    }
 
     drawRays(time, 1);
+    if (SEA.layers.summer > 0.01) drawCaustics(time, SEA.layers.summer);
 
     // 水面のゆらぎ
     ctx.strokeStyle = 'rgba(170,210,255,0.13)';
@@ -1516,10 +1748,11 @@
       p.y += p.vy * dt;
       p.x += Math.sin(time * 0.25 + p.ph) * 0.08 * dt;
       if (p.y < -6) { p.y = H + 6; p.x = rand(0, W); }
-      var tw = p.a * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * p.tw + p.ph)));
-      ctx.fillStyle = 'rgba(' + p.c + ',' + (tw * 0.18) + ')';
+      var tw = Math.min(1, p.a * SEA.plankK * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * p.tw + p.ph))));
+      var pc = seaPlank[s % seaPlank.length];
+      ctx.fillStyle = 'rgba(' + pc + ',' + (tw * 0.18) + ')';
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(' + p.c + ',' + tw + ')';
+      ctx.fillStyle = 'rgba(' + pc + ',' + tw + ')';
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.8, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
@@ -1626,12 +1859,13 @@
       sorted.forEach(function (c) { if (c.K.layer === 0) drawTrail(c); });
       sorted.forEach(function (c) { if (c.K.layer === 0) c.draw(time); });
       // 水の層（奥を少しかすませる）
-      ctx.fillStyle = 'rgba(14,30,90,0.2)';
+      ctx.fillStyle = c3(SEA.haze, 0.2);
       ctx.fillRect(0, 0, W, H);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       drawRays(time, 0.5);
       ctx.restore();
+      drawSeasonFront(time, dt);
       updateBubbles(time, dt);
       // 手前の層：イルカ・海水魚
       sorted.forEach(function (c) { if (c.K.layer === 1) drawTrail(c); });
@@ -2030,7 +2264,8 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (modal.classList.contains('open')) closeModal();
+    if (!seaMenu.hidden) toggleSeaMenu(false);
+    else if (modal.classList.contains('open')) closeModal();
     else if (archiveEl.classList.contains('open')) closeArchive();
     else if (inArchive()) exitTank();
     else if (document.body.classList.contains('viewing')) setViewing(false);
@@ -2071,6 +2306,26 @@
       });
     });
   }
+
+  /* ---------- 海の様子の切り替え ---------- */
+  var seaMenu = $('seaMenu'), seaChip = $('seaChip');
+  function toggleSeaMenu(open) {
+    if (open == null) open = seaMenu.hidden;
+    seaMenu.hidden = !open;
+    seaChip.setAttribute('aria-expanded', String(open));
+  }
+  seaChip.addEventListener('click', function (e) { e.stopPropagation(); toggleSeaMenu(); });
+  seaMenu.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var b = e.target.closest('button');
+    if (!b) return;
+    seaPref[b.dataset.k] = b.dataset.v;
+    try { localStorage.setItem('kotoba-sea', JSON.stringify(seaPref)); } catch (err) {}
+    applySea();
+  });
+  document.addEventListener('click', function () { if (!seaMenu.hidden) toggleSeaMenu(false); });
+  applySea();
+  setInterval(applySea, 60000);   // 時間帯・季節の変わり目を1分ごとに確認
 
   /* ---------- 起動 ---------- */
   resize();
