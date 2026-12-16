@@ -120,7 +120,7 @@
     transition: border-color .5s, background .5s, transform .5s var(--ease);
   }
   .tag:hover { border-color: rgba(200, 220, 240, .28); }
-  .tag .t { display: flex; align-items: center; gap: 8px; font-size: 13.5px; letter-spacing: .08em; }
+  .tag .t { display: flex; align-items: center; gap: 7px; font-size: 12.5px; letter-spacing: .03em; white-space: nowrap; }
   .tag .s { font-size: 10.5px; color: var(--ink-faint); letter-spacing: .06em; padding-left: 16px; }
   .tag .sw { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--c); box-shadow: 0 0 10px var(--c); opacity: .7; transition: opacity .5s; }
   .tag[aria-checked="true"] { border-color: var(--c); background: var(--cs); }
@@ -227,12 +227,66 @@
   .close { padding: 10px 8px; font-size: 12.5px; letter-spacing: .2em; color: var(--ink-faint); transition: color .4s; }
   .close:hover { color: var(--ink); }
 
+  /* ---------- Archive ---------- */
+  .tank-banner {
+    position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; max-width: calc(100% - 24px);
+    padding: 8px 8px 8px 18px; border-radius: 999px; white-space: nowrap;
+    background: rgba(160, 190, 230, .1); border: 1px solid rgba(255, 255, 255, .14);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    font-size: 12.5px; letter-spacing: .12em; color: var(--ink-dim);
+  }
+  .tank-banner[hidden] { display: none; }
+  .tank-banner button {
+    padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(159, 212, 255, .32);
+    background: rgba(159, 212, 255, .08); font-size: 12px; letter-spacing: .1em; color: var(--ink);
+  }
+  body.archive-view #modeBtn { visibility: hidden; }
+  body.archive-view .count b { color: var(--ink-dim); }
+  .archive {
+    position: fixed; inset: 0; z-index: 48; display: grid; place-items: center; padding: 20px;
+    background: rgba(2, 6, 20, .5); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), visibility .6s;
+  }
+  .archive.open { opacity: 1; visibility: visible; }
+  .archive-card {
+    width: min(640px, 100%); max-height: min(80vh, 720px); overflow: auto;
+    padding: 24px 24px 22px; border-radius: 22px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03));
+    border: 1px solid rgba(255, 255, 255, .16);
+    backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .16);
+    transform: translateY(16px); transition: transform .7s var(--ease);
+  }
+  .archive.open .archive-card { transform: none; }
+  .archive-head { display: flex; align-items: center; justify-content: space-between; }
+  .archive-head h2 { font-weight: 500; font-size: 18px; letter-spacing: .3em; }
+  .archive-lead { font-size: 12px; line-height: 1.9; color: var(--ink-faint); letter-spacing: .08em; margin: 8px 0 18px; }
+  .tanks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .tank-card {
+    display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 14px 15px 13px; border-radius: 16px;
+    background: linear-gradient(170deg, rgba(40, 90, 170, .35), rgba(10, 20, 60, .45));
+    border: 1px solid rgba(150, 200, 255, .16); transition: border-color .4s, transform .4s var(--ease);
+  }
+  .tank-card:hover { border-color: rgba(159, 212, 255, .45); transform: translateY(-2px); }
+  .tank-card .n { font-size: 15px; letter-spacing: .2em; }
+  .tank-card .d { font-size: 11px; color: var(--ink-faint); letter-spacing: .08em; }
+  .tank-card .dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .tank-card .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); opacity: .85; }
+  .tank-card .s { font-size: 11px; color: var(--ink-dim); letter-spacing: .1em; }
+  .tanks .empty { grid-column: 1 / -1; padding: 26px 8px; text-align: center; font-size: 13px; line-height: 2; color: var(--ink-faint); letter-spacing: .12em; }
+
   /* ---------- Responsive ---------- */
   @media (max-width: 640px) {
     .header { gap: 10px; }
     .title p { display: none; }
     .mode-btn { padding: 7px 11px; }
     .mode-btn .long { display: none; }
+    .title h1 { letter-spacing: .12em; }
+    .header { gap: 8px; }
+    .count { min-width: 3.6em; }
+    .tanks { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tank-banner { font-size: 11.5px; gap: 10px; padding-left: 14px; }
     .mode-btn .short { display: inline; }
     .count b { font-size: 17px; }
     .lead { font-size: 12.5px; }
@@ -261,7 +315,10 @@
     <button class="mode-btn" id="modeBtn" type="button" aria-pressed="false">
       <span class="dot"></span><span class="long">水槽鑑賞モード</span><span class="short">鑑賞</span>
     </button>
-    <div class="count" id="count" aria-live="polite"><b id="countNum">0</b> / 20</div>
+    <button class="mode-btn" id="archiveBtn" type="button" aria-haspopup="dialog">
+      <span class="long">保管庫</span><span class="short">保管庫</span>
+    </button>
+    <div class="count" id="count" aria-live="polite"><b id="countNum">0</b><span id="countMax"> / 20</span></div>
   </header>
 
   <div class="panel-wrap" id="panelWrap">
@@ -293,11 +350,26 @@
   <main class="aquarium" id="aquarium">
     <canvas id="tank" aria-label="大水槽。泳いでいる生き物をタップすると、沈めた言葉を読めます。"></canvas>
     <div class="aq-msg" id="aqMsg">水を満たしています…</div>
+    <div class="tank-banner" id="tankBanner" hidden>
+      <span id="tankLabel"></span>
+      <button type="button" id="backBtn">いまの水槽へ戻る</button>
+    </div>
   </main>
 </div>
 
 <div class="sink-layer" id="sinkLayer"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="archive" id="archive" aria-hidden="true">
+  <div class="archive-card" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+    <div class="archive-head">
+      <h2 id="archiveTitle">保管庫</h2>
+      <button class="close" id="archiveClose" type="button">閉じる</button>
+    </div>
+    <p class="archive-lead">水槽が20匹でいっぱいになると、いちばん古い記憶からここへ移ります。20匹ずつ、ひとつの水槽として保管されます。</p>
+    <div class="tanks" id="tanks"></div>
+  </div>
+</div>
 
 <div class="modal" id="modal" aria-hidden="true">
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="mBody">
@@ -369,11 +441,15 @@
     function strip(r) { return { id: r.id, createdAt: r.createdAt, text: r.text, tag: r.tag }; }
     function enforceCap() {
       var a = actives(), released = [];
-      while (a.length > MAX) { var o = a.shift(); o.status = 'released'; released.push(o.id); }
+      while (a.length > MAX) { var o = a.shift(); o.status = 'archived'; released.push(o.id); }
       return released;
     }
     return {
       list: function () { return wait(actives().map(strip)); },
+      archive: function () {
+        return wait(rows.filter(function (r) { return r.status === 'archived'; })
+          .sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0; }).map(strip));
+      },
       add: function (text, tag) {
         var e = { id: 'l-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), createdAt: new Date().toISOString(), text: text, tag: tag, status: 'active' };
         rows.push(e);
@@ -403,7 +479,7 @@
             createdAt: new Date(r.createdAt).toISOString(),
             text: Array.from(r.text).slice(0, 140).join(''),
             tag: r.tag,
-            status: r.status === 'released' ? 'released' : 'active'
+            status: r.status === 'released' || r.status === 'archived' ? r.status : 'active'
           });
           known[r.id] = true;
           added++;
@@ -417,6 +493,7 @@
 
   var api = hasGAS ? {
     list: function () { return gas('getActiveLogs'); },
+    archive: function () { return gas('getArchivedLogs'); },
     add: function (text, tag) { return gas('addLog', text, tag); },
     release: function (id) { return gas('releaseLog', id); }
   } : createLocalApi();
@@ -647,13 +724,16 @@
       this.leaveBoost = Math.min(4.5, this.leaveBoost + 0.025 * dt);
       sp = Math.max(sp, U * 0.05) * this.leaveBoost;
     } else {
-      var margin = L * K.margin;
-      if (this.x < margin && this.dir < 0) this.dir = 1;
-      else if (this.x > W - margin && this.dir > 0) this.dir = -1;
-      else if (this.turnCooldown <= 0 && !this.inSchool && Math.random() < K.turn * dt) { this.dir *= -1; this.turnCooldown = rand(240, 600); }
-      this.turnCooldown -= dt;
-
+      // 折り返しは画面の外で。泳ぎ切って見えなくなってから向きを変え、別の深さで戻ってくる
       var band = this.band();
+      var out = L * 0.6 + 12;
+      if ((this.x < -out && this.dir < 0) || (this.x > W + out && this.dir > 0)) {
+        this.dir = -this.dir;
+        this.face = this.dir;
+        this.ty = rand(band[0], band[1]);
+        this.trail = [];
+      }
+
       if (this.born >= 1 && !this.arcing && !this.inSchool && Math.random() < K.wander * dt) this.ty = rand(band[0], band[1]);
 
       // イルカ：ときどき水面近くまで弧を描く
@@ -784,13 +864,6 @@
       var cx = sx / n, cy = sy / n;
       a.ty += (cy + a.schoolOffset * U * 1.2 - a.ty) * Math.min(1, 0.01 * dt);
       a.speedEff += ((ss + a.speed) / (n + 1) - a.speedEff) * Math.min(1, 0.02 * dt);
-      if (a.turnCooldown <= 0) {
-        var avgDir = sd / n;
-        var behind = Math.abs(cx - a.x) > U * 4 && Math.sign(cx - a.x) !== a.dir;
-        if ((avgDir * a.dir < 0 && Math.random() < 0.012 * dt) || (behind && Math.random() < 0.008 * dt)) {
-          a.dir *= -1; a.turnCooldown = rand(160, 320);
-        }
-      }
     });
   }
 
@@ -1597,10 +1670,10 @@
   function refreshStatus() {
     var n = alive().length;
     countNum.textContent = n;
-    countEl.classList.toggle('full', n >= MAX);
+    countEl.classList.toggle('full', n >= MAX && !inArchive());
     countEl.setAttribute('aria-label', '現在 ' + n + ' 匹 / 上限 ' + MAX + ' 匹');
     if (loaded) {
-      aqMsg.textContent = 'まだ、何も沈んでいません';
+      aqMsg.textContent = inArchive() ? 'この水槽の記憶は、すべて海へ還りました' : 'まだ、何も沈んでいません';
       aqMsg.classList.toggle('hidden', n > 0);
     }
   }
@@ -1697,7 +1770,7 @@
   function sink() {
     var text = ta.value.trim();
     var tag = selectedTag;
-    if (!text || !tag || busy) return;
+    if (!text || !tag || busy || inArchive()) return;
     busy = true;
     updateForm();
 
@@ -1721,7 +1794,7 @@
       var list = alive().sort(function (a, b) { return a.created - b.created; });
       var overflowed = false;
       while (list.length >= MAX) { list.shift().leave(); overflowed = true; }
-      if (overflowed) toast('一番古い記憶が海へ還りました');
+      if (overflowed) toast('一番古い記憶が、保管庫へ移りました');
       tmp.born = 0;
       creatures.push(tmp);
       refreshStatus();
@@ -1731,7 +1804,7 @@
         tmp.created = Date.parse(res.entry.createdAt) || tmp.created;
         (res.released || []).forEach(function (id) {
           var f = findById(id);
-          if (f && !f.leaving) { f.leave(); if (!overflowed) toast('一番古い記憶が海へ還りました'); }
+          if (f && !f.leaving) { f.leave(); if (!overflowed) toast('一番古い記憶が、保管庫へ移りました'); }
         });
         if (tmp.pendingRelease) api.release(tmp.id).catch(resync);
         refreshStatus();
@@ -1764,6 +1837,7 @@
     refreshStatus();
   }
   function resync() {
+    if (inArchive()) return;
     api.list().then(sync).catch(function (e) { console.error(e); });
   }
 
@@ -1802,6 +1876,7 @@
     c.leave();
     refreshStatus();
     toast('ひとつの記憶が、海へ還っていきました');
+    if (inArchive()) archivedList = archivedList.filter(function (e) { return e.id !== c.id; });
     if (c.id.indexOf('tmp-') === 0) { c.pendingRelease = true; return; }
     api.release(c.id).catch(function (err) {
       console.error(err);
@@ -1837,6 +1912,111 @@
     cv.style.cursor = hitTest(e.clientX, e.clientY) ? 'pointer' : 'default';
   });
 
+  /* ---------- 保管庫（過去の水槽） ---------- */
+  var archiveEl = $('archive');
+  var tanksEl = $('tanks');
+  var liveCreatures = null;     // 保管庫を見ている間、いまの水槽をしまっておく
+  var archiveIndex = -1;
+  var archivedList = [];
+
+  function inArchive() { return archiveIndex >= 0; }
+  function tanksOf(list) {
+    var t = [];
+    for (var i = 0; i < list.length; i += MAX) t.push(list.slice(i, i + MAX));
+    return t;
+  }
+  function shortDate(iso) {
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+  function tankLabel(i, tank) {
+    var a = shortDate(tank[0].createdAt), b = shortDate(tank[tank.length - 1].createdAt);
+    return '第' + (i + 1) + '水槽　' + (a === b ? a : a + ' 〜 ' + b);
+  }
+
+  function renderTanks() {
+    tanksEl.textContent = '';
+    var tanks = tanksOf(archivedList);
+    if (!tanks.length) {
+      var e = document.createElement('p');
+      e.className = 'empty';
+      e.textContent = 'まだ保管された水槽はありません。';
+      tanksEl.appendChild(e);
+      return;
+    }
+    for (var i = tanks.length - 1; i >= 0; i--) {
+      (function (i, tank) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'tank-card';
+        var n = document.createElement('span'); n.className = 'n'; n.textContent = '第' + (i + 1) + '水槽';
+        var a = shortDate(tank[0].createdAt), z = shortDate(tank[tank.length - 1].createdAt);
+        var d = document.createElement('span'); d.className = 'd'; d.textContent = a === z ? a : a + ' 〜 ' + z;
+        var dots = document.createElement('span'); dots.className = 'dots';
+        tank.forEach(function (e) { var dot = document.createElement('i'); dot.style.setProperty('--c', tagInfo(e.tag).color); dots.appendChild(dot); });
+        var st = document.createElement('span'); st.className = 's';
+        st.textContent = tank.length + ' 匹' + (tank.length < MAX ? '（保管中）' : '');
+        b.appendChild(n); b.appendChild(d); b.appendChild(dots); b.appendChild(st);
+        b.addEventListener('click', function () { enterTank(i); });
+        tanksEl.appendChild(b);
+      })(i, tanks[i]);
+    }
+  }
+
+  function openArchive() {
+    closeModal();
+    tanksEl.textContent = '';
+    var p = document.createElement('p'); p.className = 'empty'; p.textContent = '保管庫を開いています…';
+    tanksEl.appendChild(p);
+    archiveEl.classList.add('open');
+    archiveEl.setAttribute('aria-hidden', 'false');
+    api.archive().then(function (list) {
+      archivedList = list || [];
+      renderTanks();
+    }).catch(function (err) {
+      console.error(err);
+      tanksEl.textContent = '';
+      var e = document.createElement('p'); e.className = 'empty'; e.textContent = '保管庫を開けませんでした';
+      tanksEl.appendChild(e);
+    });
+  }
+  function closeArchive() {
+    archiveEl.classList.remove('open');
+    archiveEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function enterTank(i) {
+    var tank = tanksOf(archivedList)[i];
+    if (!tank) return;
+    closeArchive();
+    closeModal();
+    ta.blur();
+    if (!inArchive()) liveCreatures = creatures;
+    archiveIndex = i;
+    creatures = tank.map(function (e, k) { return new Creature(e, { born: -k * 0.08 }); });
+    document.body.classList.add('viewing', 'archive-view');
+    $('tankLabel').textContent = '保管庫・' + tankLabel(i, tank);
+    $('tankBanner').hidden = false;
+    $('countMax').textContent = ' 匹';
+    refreshStatus();
+  }
+  function exitTank() {
+    if (!inArchive()) return;
+    closeModal();
+    creatures = liveCreatures || [];
+    liveCreatures = null;
+    archiveIndex = -1;
+    document.body.classList.remove('archive-view');
+    document.body.classList.toggle('viewing', modeBtn.getAttribute('aria-pressed') === 'true');
+    $('tankBanner').hidden = true;
+    $('countMax').textContent = ' / 20';
+    refreshStatus();
+  }
+
+  $('archiveBtn').addEventListener('click', openArchive);
+  $('archiveClose').addEventListener('click', closeArchive);
+  archiveEl.addEventListener('click', function (e) { if (e.target === archiveEl) closeArchive(); });
+  $('backBtn').addEventListener('click', exitTank);
+
   /* ---------- 水槽鑑賞モード ---------- */
   var modeBtn = $('modeBtn');
   function setViewing(on) {
@@ -1851,6 +2031,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (modal.classList.contains('open')) closeModal();
+    else if (archiveEl.classList.contains('open')) closeArchive();
+    else if (inArchive()) exitTank();
     else if (document.body.classList.contains('viewing')) setViewing(false);
   });
 

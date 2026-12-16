@@ -3,14 +3,17 @@
  * サーバー側スクリプト
  *
  * - バインドされたスプレッドシートの「ログ」シートをデータベースとして使います
- * - カラム: ID | 作成日時 | 本文 | 感情タグ | ステータス(active / released)
- * - active は最大20件。超えた分は古い順に released へ更新します（行は消しません）
+ * - カラム: ID | 作成日時 | 本文 | 感情タグ | ステータス(active / archived / released)
+ *     active   … いまの水槽で泳いでいる
+ *     archived … 水槽が20匹を超えたとき、古い順に保管庫へ移ったもの（過去の水槽として見られる）
+ *     released … 「この記憶を海へ還す」で手放したもの
+ * - 行は消さずに残します
  */
 
 const SHEET_NAME = 'ログ';
 const HEADERS = ['ID', '作成日時', '本文', '感情タグ', 'ステータス'];
 const COL = { ID: 1, CREATED: 2, TEXT: 3, TAG: 4, STATUS: 5 };
-const STATUS = { ACTIVE: 'active', RELEASED: 'released' };
+const STATUS = { ACTIVE: 'active', ARCHIVED: 'archived', RELEASED: 'released' };
 const MAX_ACTIVE = 20;
 const MAX_LENGTH = 140;
 // 感情タグ → 生まれる生き物
@@ -46,9 +49,18 @@ function getActiveLogs() {
   return activeSorted_(readRows_(sheet)).map(toClient_);
 }
 
+/** 保管庫（archived）の記憶を古い順に返す */
+function getArchivedLogs() {
+  const sheet = getSheet_();
+  return readRows_(sheet)
+    .filter(function (r) { return r.status === STATUS.ARCHIVED; })
+    .sort(function (a, b) { return timeOf_(a.created) - timeOf_(b.created); })
+    .map(toClient_);
+}
+
 /**
  * 新しい言葉を沈める
- * @return {{entry: Object, released: string[]}} 保存した記録と、海へ還した記録のID
+ * @return {{entry: Object, released: string[]}} 保存した記録と、保管庫へ移した記録のID
  */
 function addLog(text, tag) {
   text = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trim();
@@ -72,14 +84,14 @@ function addLog(text, tag) {
       .setNumberFormat('@')
       .setRichTextValue(SpreadsheetApp.newRichTextValue().setText(text).build());
 
-    // 上限20件ルール：超えた分を古い順に released へ
+    // 上限20件ルール：超えた分を古い順に保管庫（archived）へ
     const active = activeSorted_(readRows_(sheet));
     const released = [];
     let overflow = active.length - MAX_ACTIVE;
     for (let i = 0; i < active.length && overflow > 0; i++) {
       const r = active[i];
       if (r.id === id) continue;
-      sheet.getRange(r.row, COL.STATUS).setValue(STATUS.RELEASED);
+      sheet.getRange(r.row, COL.STATUS).setValue(STATUS.ARCHIVED);
       released.push(r.id);
       overflow--;
     }
@@ -94,7 +106,7 @@ function addLog(text, tag) {
   }
 }
 
-/** 指定した記憶を海へ還す（ステータスを released に更新。行は残す） */
+/** 指定した記憶を海へ還す（いまの水槽・保管庫のどちらからでも。ステータスを released に更新。行は残す） */
 function releaseLog(id) {
   id = String(id == null ? '' : id);
   if (!id) throw new Error('IDが指定されていません。');
@@ -105,7 +117,7 @@ function releaseLog(id) {
     const sheet = getSheet_();
     const target = readRows_(sheet).find(function (r) { return r.id === id; });
     if (!target) return { ok: false };
-    if (target.status === STATUS.ACTIVE) {
+    if (target.status === STATUS.ACTIVE || target.status === STATUS.ARCHIVED) {
       sheet.getRange(target.row, COL.STATUS).setValue(STATUS.RELEASED);
       SpreadsheetApp.flush();
     }
