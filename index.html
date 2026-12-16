@@ -113,7 +113,7 @@
   .chars.near { color: #ffd9a0; }
 
   .tags-label { font-size: 11.5px; color: var(--ink-faint); letter-spacing: .3em; margin: 16px 0 9px; }
-  .tags { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tags { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .tag {
     display: flex; flex-direction: column; gap: 5px; text-align: left;
     border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px;
@@ -325,7 +325,7 @@
     textarea { height: 84px; font-size: 16px; }
     .tags { grid-template-columns: repeat(2, 1fr); }
     .tag { padding: 10px 9px; }
-    .tag .t { font-size: 12.5px; letter-spacing: .02em; white-space: nowrap; gap: 7px; }
+    .tag .t { font-size: 12px; letter-spacing: 0; white-space: nowrap; gap: 6px; }
     .sink { padding: 11px 24px 11px 30px; }
     .aquarium { min-height: 300px; border-radius: 16px; }
     .card { padding: 22px 20px 18px; }
@@ -435,14 +435,20 @@
   var MAX = 20;
   // 感情タグ → 生まれる生き物
   var TAGS = {
-    '角が立つから':       { kind: 'reef',    name: '海水魚',   color: '#ff9a4a', rgb: '255,154,74'  },
-    'まずいことになるから': { kind: 'dolphin', name: 'イルカ',   color: '#9cc4e4', rgb: '156,196,228' },
-    '自分だけのもの':     { kind: 'orca',    name: 'シャチ',   color: '#e8eef4', rgb: '232,238,244' },
-    'なんか嫌だから':     { kind: 'whale',   name: 'クジラ',   color: '#4f86c6', rgb: '79,134,198'  }
+    '嫌われたくないから':     { kind: 'reef',    name: '海水魚',      color: '#ff9a4a', rgb: '255,154,74'  },
+    '負けた気がするから':     { kind: 'dolphin', name: 'イルカ',      color: '#9cc4e4', rgb: '156,196,228' },
+    '自分だけのもの':         { kind: 'orca',    name: 'シャチ',      color: '#e8eef4', rgb: '232,238,244' },
+    'うまく言えないから':     { kind: 'whale',   name: 'クジラ',      color: '#4f86c6', rgb: '79,134,198'  },
+    '傷つけたくないから':     { kind: 'turtle',  name: 'ウミガメ',    color: '#8fd6a0', rgb: '143,214,160' },
+    '言っても変わらないから': { kind: 'ray',     name: 'マンタ・エイ', color: '#a596ff', rgb: '165,150,255' }
   };
   var TAG_NAMES = Object.keys(TAGS);
   // 旧バージョンで使っていたタグ（過去の記録の表示用）
-  var LEGACY_TAGS = { 'まだ早いから': 'まずいことになるから', '言葉にできないから': 'なんか嫌だから', '疲れていたから': 'なんか嫌だから' };
+  var LEGACY_TAGS = {
+    '角が立つから': '嫌われたくないから',
+    'まずいことになるから': '負けた気がするから', 'まだ早いから': '負けた気がするから',
+    'なんか嫌だから': 'うまく言えないから', '言葉にできないから': 'うまく言えないから', '疲れていたから': 'うまく言えないから'
+  };
   function tagName(tag) { return TAGS[tag] ? tag : (LEGACY_TAGS[tag] || tag); }
   function tagInfo(tag) { return TAGS[tagName(tag)] || TAGS[TAG_NAMES[0]]; }
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -639,6 +645,8 @@
     reef:    { len: 1.5, cap: 0.12, speed: 0.85, amp: 0.65, band: [0, 1],      layer: 1, alpha: 1,    hit: 0.38, follow: 0.005,  wag: 0.11,  bend: 0.035, turn: 0.0012, wander: 0.002,  face: 0.035, margin: 1.0 },
     dolphin: { len: 3.4, cap: 0.24, speed: 1.0,  amp: 0.45, band: [0, 0.6],    layer: 1, alpha: 1,    hit: 0.2,  follow: 0.004,  wag: 0.055, bend: 0.06,  turn: 0.0008, wander: 0.0018, face: 0.028, margin: 0.9 },
     orca:    { len: 4.4, cap: 0.3,  speed: 0.55, amp: 0.3,  band: [0.2, 0.85], layer: 0, alpha: 0.9,  hit: 0.24, follow: 0.0025, wag: 0.032, bend: 0.07,  turn: 0.0005, wander: 0.001,  face: 0.018, margin: 0.55 },
+    turtle:  { len: 3.1, cap: 0.2,  speed: 0.5,  amp: 0.4,  band: [0.05, 0.9], layer: 1, alpha: 1,    hit: 0.32, follow: 0.0035, wag: 0.045, bend: 0.008, turn: 0,      wander: 0.0012, face: 0.03,  margin: 1 },
+    ray:     { len: 4.2, cap: 0.3,  speed: 0.48, amp: 0.5,  band: [0.05, 0.8], layer: 0, alpha: 0.93, hit: 0.32, follow: 0.0028, wag: 0.028, bend: 0.012, turn: 0,      wander: 0.001,  face: 0.02,  margin: 1 },
     whale:   { len: 8.5, cap: 0.45, speed: 0.28, amp: 0.22, band: [0.35, 1],   layer: 0, alpha: 0.8,  hit: 0.2,  follow: 0.0015, wag: 0.018, bend: 0.07,  turn: 0.0002, wander: 0.0006, face: 0.011, margin: 0.2 }
   };
   // 種類（どれが生まれるかは沈めた言葉しだい。w は出やすさ）
@@ -660,6 +668,18 @@
       { key: 'resident', glow: '140,230,255', name: 'シャチ（レジデント型）', size: 1 },
       { key: 'transient', glow: '110,255,200', name: 'シャチ（トランジェント型）', size: 1.1 },
       { key: 'albino', glow: '255,190,215', name: 'シャチ（アルビノ）', size: 0.95, w: 0.2 }
+    ],
+    turtle: [
+      { key: 'loggerhead', glow: '255,205,150', name: 'アカウミガメ', size: 1.05 },
+      { key: 'green', glow: '170,255,195', name: 'アオウミガメ', size: 1 },
+      { key: 'hawksbill', glow: '255,220,130', name: 'タイマイ', size: 0.9 },
+      { key: 'leather', glow: '150,200,255', name: 'オサガメ', size: 1.35 }
+    ],
+    ray: [
+      { key: 'reefmanta', glow: '150,220,255', name: 'ナンヨウマンタ', size: 1 },
+      { key: 'oceanicmanta', glow: '120,165,255', name: 'オニイトマキエイ', size: 1.2 },
+      { key: 'eagleray', glow: '140,255,230', name: 'マダラトビエイ', size: 0.75 },
+      { key: 'cownoseray', glow: '255,222,160', name: 'ウシバナトビエイ', size: 0.62 }
     ],
     whale: [
       { key: 'humpback', glow: '110,190,255', name: 'ザトウクジラ', size: 1 },
@@ -1469,6 +1489,115 @@
     eye(L * 0.33, h * 0.02, Math.max(1, L * 0.012), '#14203a');
   }
 
+  /* ---------- ウミガメ ---------- */
+  var TURTLE = {
+    loggerhead: { shell: ['#7a4426', '#a8653a', '#cc8a52'], skin: '214,170,120', skinTop: '#b58456', head: 1.25 },
+    green:      { shell: ['#4f5530', '#6f7440', '#98975e'], skin: '170,182,140', skinTop: '#7d8560', head: 0.95, rays: true },
+    hawksbill:  { shell: ['#6e3c16', '#a8682a', '#dc9e4c'], skin: '222,188,132', skinTop: '#9b6a3a', head: 0.95, marble: true, beak: true },
+    leather:    { shell: ['#141c2c', '#26324a', '#3c4a68'], skin: '64,80,112', skinTop: '#202a40', head: 1.05, keels: true }
+  };
+  function drawTurtle(L, c, key) {
+    var t = TURTLE[key], h = L * 0.28, fl = Math.sin(CUR.wag), hs = t.head;
+    var shell = function () {
+      P.m(L * 0.28, -h * 0.02);
+      P.c(L * 0.22, -h * 1.15, -L * 0.3, -h * 1.05, -L * 0.38, h * 0.1);
+      P.c(-L * 0.25, h * 0.5, L * 0.2, h * 0.55, L * 0.28, -h * 0.02);
+      ctx.closePath();
+    };
+    var head = function () {
+      P.m(L * 0.18, -h * 0.22);
+      P.c(L * 0.3, -h * 0.5 * hs, L * 0.48, -h * 0.42 * hs, L * 0.5 + (t.beak ? L * 0.03 : 0), h * 0.08);
+      P.c(L * 0.48, h * 0.42 * hs, L * 0.32, h * 0.48, L * 0.18, h * 0.36);
+      ctx.closePath();
+    };
+    var fLen = L * (key === 'leather' ? 0.56 : 0.42);
+    drawPaddle(L * 0.12, h * 0.05, fLen * 0.85, h * 0.5, 2.5 - fl * 0.45, t.skin, true);
+    drawPaddle(-L * 0.3, h * 0.2, L * 0.14, h * 0.38, 2.75, t.skin, true);
+    bodyFill(head, h, t.skinTop, 'rgb(' + t.skin + ')', 'rgb(' + t.skin + ')', 0.97);
+    polish(c, L, h, head, { facet: 0.9, spec: 0.6 });
+    bodyFill(shell, h, t.shell[0], t.shell[1], t.shell[2], 0.97);
+    ctx.save(); ctx.beginPath(); shell(); ctx.clip();
+    if (t.marble) c.spots.forEach(function (s) { ctx.fillStyle = 'rgba(55,25,8,' + (s[3] * 1.6) + ')'; ctx.beginPath(); P.e(s[0] * L * 0.8, -h * 0.5 + s[1] * h * 0.5, s[2] * L * 1.8, s[2] * L * 1.2); ctx.fill(); });
+    if (t.keels) {
+      ctx.strokeStyle = 'rgba(160,190,235,0.4)'; ctx.lineWidth = Math.max(0.7, L * 0.008);
+      for (var k = 0; k < 5; k++) { var yk = -h * (0.12 + k * 0.19); ctx.beginPath(); P.m(L * 0.25, yk * 0.5); P.q(-L * 0.04, yk * 1.25, -L * 0.37, yk * 0.35 + h * 0.08); ctx.stroke(); }
+      c.spots.forEach(function (s, i) { if (i % 2) return; ctx.fillStyle = 'rgba(230,240,255,' + s[3] + ')'; ctx.beginPath(); P.a(s[0] * L * 0.8, -h * 0.45 + s[1] * h * 0.45, Math.max(0.6, s[2] * L * 0.4)); ctx.fill(); });
+    } else {
+      // 甲羅の甲板（多角形）
+      ctx.strokeStyle = 'rgba(35,18,6,0.5)'; ctx.lineWidth = Math.max(0.7, L * 0.008);
+      for (var i = 0; i < 5; i++) {
+        var cx = L * (0.17 - i * 0.12), cy = -h * 0.62, rx = L * 0.065, ry = h * 0.26;
+        ctx.beginPath();
+        for (var a = 0; a < 6; a++) { var an = a * Math.PI / 3; var px = cx + Math.cos(an) * rx, py = cy + Math.sin(an) * ry; if (!a) P.m(px, py); else P.l(px, py); }
+        ctx.closePath(); ctx.stroke();
+        if (t.rays) { for (var rr = 0; rr < 6; rr++) { var an2 = rr * Math.PI / 3 + 0.5; ctx.beginPath(); P.m(cx, cy); P.l(cx + Math.cos(an2) * rx * 0.8, cy + Math.sin(an2) * ry * 0.8); ctx.stroke(); } }
+        ctx.beginPath(); P.m(cx - rx * 0.5, cy + ry); P.l(cx - rx * 0.2, -h * 0.05); ctx.stroke();
+      }
+      ctx.beginPath(); P.m(L * 0.27, -h * 0.25); P.q(-L * 0.05, -h * 0.15, -L * 0.36, -h * 0.05); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(240,225,190,0.25)'; ctx.beginPath(); P.e(-L * 0.04, h * 0.33, L * 0.28, h * 0.1); ctx.fill();
+    ctx.restore();
+    polish(c, L, h, shell, { facet: 1.1 });
+    drawPaddle(-L * 0.26, h * 0.3, L * 0.16, h * 0.42, 2.5, t.skin, false);
+    drawPaddle(L * 0.16, h * 0.2, fLen, h * 0.6, 2.35 - fl * 0.5, t.skin, false);
+    eye(L * 0.42, -h * 0.08 * hs, Math.max(1, L * 0.018));
+    ctx.strokeStyle = 'rgba(40,25,12,0.5)'; ctx.lineWidth = Math.max(0.6, L * 0.006);
+    ctx.beginPath(); P.m(L * 0.5, h * 0.12); P.q(L * 0.44, h * 0.2, L * 0.38, h * 0.14); ctx.stroke();
+  }
+
+  /* ---------- マンタ・エイ（少し上から見た姿。翼のようなひれでゆったり羽ばたく） ---------- */
+  var RAY = {
+    reef:    { top: '#1c2436', mid: '#2c3854', edge: '#3e4c6e', patch: 0.85, horn: true, wing: 0.42, tail: 0.45 },
+    oceanic: { top: '#0b1019', mid: '#161e2e', edge: '#243048', patch: 1, sharp: true, horn: true, wing: 0.48, tail: 0.5 },
+    eagle:   { top: '#18294a', mid: '#244070', edge: '#33568e', spots: true, beak: true, wing: 0.38, tail: 1.5 },
+    cownose: { top: '#6b5233', mid: '#8c6d46', edge: '#a8885c', cownose: true, wing: 0.36, tail: 1.0 }
+  };
+  function drawRay(L, c, key) {
+    var r = RAY[key], f = Math.sin(CUR.wag), h = L * 0.42, span = L * r.wing;
+    var nearTip = span * (1 - 0.35 * f), farTip = -span * 0.6 * (1 + 0.35 * f);
+    var tipX = -L * 0.2 + Math.cos(CUR.wag) * L * 0.025;
+    var sharp = r.sharp ? 0.15 : 0;
+    var farWing = function () { P.m(L * 0.3, -L * 0.03); P.q(L * (0.24 - sharp), farTip * 0.95, tipX, farTip); P.q(-L * 0.14, farTip * 0.45, -L * 0.26, -L * 0.05); ctx.closePath(); };
+    var nearWing = function () { P.m(L * 0.3, L * 0.03); P.q(L * (0.26 - sharp), nearTip * 0.95, tipX, nearTip); P.q(-L * 0.12, nearTip * 0.45, -L * 0.26, L * 0.05); ctx.closePath(); };
+    var nose = r.beak ? L * 0.44 : L * 0.34;
+    var body = function () {
+      P.m(nose, 0);
+      P.c(L * 0.3, -L * 0.13, -L * 0.15, -L * 0.12, -L * 0.27, 0);
+      P.c(-L * 0.15, L * 0.12, L * 0.3, L * 0.13, nose, 0);
+      ctx.closePath();
+    };
+    var all = function () { body(); nearWing(); };
+    // 長い尾
+    ctx.save();
+    var tl = L * r.tail, tg = ctx.createLinearGradient(-L * 0.25, 0, -L * 0.25 - tl, 0);
+    tg.addColorStop(0, rgba(CUR.glow, 0.7)); tg.addColorStop(1, rgba(CUR.glow, 0));
+    ctx.strokeStyle = tg; ctx.lineWidth = Math.max(0.8, L * 0.012); ctx.lineCap = 'round';
+    if (!CUR.lite) { ctx.shadowColor = rgba(CUR.glow, 0.8); ctx.shadowBlur = 6; }
+    ctx.beginPath(); P.m(-L * 0.25, 0); P.q(-L * 0.25 - tl * 0.5, Math.sin(CUR.wag * 1.5) * L * 0.04, -L * 0.25 - tl, Math.sin(CUR.wag * 1.5 + 1) * L * 0.07); ctx.stroke();
+    ctx.restore();
+    // 奥の翼
+    bodyFill(farWing, h, r.edge, r.mid, r.top, 0.9);
+    ctx.fillStyle = 'rgba(4,10,40,0.35)'; ctx.beginPath(); farWing(); ctx.fill();
+    if (r.patch) { ctx.save(); ctx.beginPath(); farWing(); ctx.clip(); ctx.fillStyle = 'rgba(235,242,250,' + (0.35 * r.patch) + ')'; ctx.beginPath(); P.e(L * 0.12, farTip * 0.35, L * 0.08, Math.abs(farTip) * 0.25, 0.3); ctx.fill(); ctx.restore(); }
+    // 体と手前の翼
+    bodyFill(all, h, r.top, r.mid, r.edge, 0.96);
+    ctx.save(); ctx.beginPath(); all(); ctx.clip();
+    if (r.patch) {
+      ctx.fillStyle = 'rgba(240,246,252,' + (0.8 * r.patch) + ')';
+      ctx.beginPath(); P.e(L * 0.1, nearTip * 0.3, L * 0.1, nearTip * 0.22, -0.35); ctx.fill();
+      ctx.beginPath(); P.e(L * 0.12, -L * 0.04, L * 0.08, L * 0.035, 0.2); ctx.fill();
+    }
+    if (r.spots) c.spots.forEach(function (s) { ctx.fillStyle = 'rgba(235,245,255,' + Math.min(0.9, s[3] * 3.5) + ')'; ctx.beginPath(); P.a(s[0] * L * 0.6, Math.abs(s[1]) * nearTip * 0.85, Math.max(0.8, s[2] * L * 0.55)); ctx.fill(); });
+    ctx.restore();
+    polish(c, L, h, all, { facet: 1.1, sx: 0.12 });
+    if (r.horn) {
+      fin(function () { P.m(L * 0.32, -L * 0.03); P.q(L * 0.43, -L * 0.05, L * 0.42, L * 0.01); P.q(L * 0.38, -L * 0.005, L * 0.33, L * 0.0); ctx.closePath(); }, '40,52,80', L * 0.33, -L * 0.02, L * 0.42, 0);
+      fin(function () { P.m(L * 0.32, L * 0.03); P.q(L * 0.44, L * 0.06, L * 0.43, L * 0.11); P.q(L * 0.38, L * 0.06, L * 0.32, L * 0.05); ctx.closePath(); }, '50,64,96', L * 0.33, L * 0.04, L * 0.43, L * 0.1);
+    }
+    if (r.cownose) { ctx.strokeStyle = 'rgba(60,40,20,0.5)'; ctx.lineWidth = Math.max(0.6, L * 0.005); ctx.beginPath(); P.m(nose - L * 0.01, 0); P.q(L * 0.3, 0, L * 0.27, L * 0.03); ctx.stroke(); }
+    eye(L * 0.26, -L * 0.035, Math.max(1, L * 0.011));
+  }
+
   var DRAW = {
     clown: drawClownfish, tang: drawTang, butterfly: drawButterfly, lion: drawLionfish,
     bottlenose: function (L, c) { drawDolphinGeneric(L, c, 'bottlenose'); },
@@ -1479,7 +1608,15 @@
     transient: function (L, c) { drawOrcaType(L, c, 'transient'); },
     offshore: function (L, c) { drawOrcaType(L, c, 'offshore'); },
     albino: function (L, c) { drawOrcaType(L, c, 'albino'); },
-    humpback: drawHumpback, blue: drawBlueWhale, sperm: drawSperm, beluga: drawBeluga
+    humpback: drawHumpback, blue: drawBlueWhale, sperm: drawSperm, beluga: drawBeluga,
+    loggerhead: function (L, c) { drawTurtle(L, c, 'loggerhead'); },
+    green: function (L, c) { drawTurtle(L, c, 'green'); },
+    hawksbill: function (L, c) { drawTurtle(L, c, 'hawksbill'); },
+    leather: function (L, c) { drawTurtle(L, c, 'leather'); },
+    reefmanta: function (L, c) { drawRay(L, c, 'reef'); },
+    oceanicmanta: function (L, c) { drawRay(L, c, 'oceanic'); },
+    eagleray: function (L, c) { drawRay(L, c, 'eagle'); },
+    cownoseray: function (L, c) { drawRay(L, c, 'cownose'); }
   };
 
   // 光の尾（軌跡）
@@ -1853,7 +1990,7 @@
       drawBackground(time, dt);
       flock(dt);
       creatures.forEach(function (c) { c.update(dt); });
-      var order = { whale: 0, orca: 1, dolphin: 2, reef: 3 };
+      var order = { whale: 0, ray: 1, orca: 2, dolphin: 3, turtle: 4, reef: 5 };
       var sorted = creatures.slice().sort(function (a, b) { return order[a.kind] - order[b.kind]; });
       // 奥の層：クジラ・シャチ
       sorted.forEach(function (c) { if (c.K.layer === 0) drawTrail(c); });
@@ -1987,8 +2124,8 @@
       var cx = b.left + b.width / 2, cy = b.top + b.height / 2;
       var dx = targetX - cx + rand(-24, 24);
       var dy = targetY - cy + rand(-6, 10);
-      var delay = Math.min(i * 16, 700) + rand(0, 140);
-      var dur = reducedMotion ? 500 : rand(1700, 2400);
+      var delay = Math.min(i * 30, 1400) + rand(0, 300);
+      var dur = reducedMotion ? 500 : rand(3600, 4800);
       var anim = s.animate([
         { transform: 'translate(0px,0px)', filter: 'blur(0px)', opacity: 1 },
         { transform: 'translate(' + (dx * 0.1 + rand(-10, 10)) + 'px,' + Math.max(14, dy * 0.16) + 'px)', filter: 'blur(1.2px)', opacity: 0.85, offset: 0.3 },
@@ -2022,7 +2159,7 @@
       x: toX, y: surfaceY + U, ty: rand(swimTop() + U, swimBottom()), born: -1, fromSurface: true, bornSpeed: 0.012
     });
 
-    sleep(reducedMotion ? 450 : 1500).then(function () {
+    sleep(reducedMotion ? 450 : 3300).then(function () {
       addRipple(toX, surfaceY, U * 4.5, 3);
       // 上限ルール：最も古い1匹が泳ぎ去る
       var list = alive().sort(function (a, b) { return a.created - b.created; });
